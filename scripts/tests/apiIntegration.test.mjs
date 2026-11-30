@@ -535,6 +535,32 @@ describe('API Integration: Endpoints, Contracts, & Payload Integrity', () => {
       }
     });
 
+    it('runs Java with its reference ID when that ID is another language table ID', async () => {
+      const originalGet = apiClient.get;
+      const originalPost = apiClient.post;
+      let sentPayload;
+      apiClient.get = async () => ({
+        data: [
+          { id: 1, languageName: 'Java', referenceId: 8 },
+          { id: 8, languageName: 'JavaScript', referenceId: 12 },
+        ],
+      });
+      apiClient.post = async (_url, payload) => {
+        sentPayload = payload;
+        return { data: { totalTestCases: 0, passedTestCases: 0, failedTestCases: 0, testCases: [] } };
+      };
+
+      try {
+        executionService.invalidateLanguageCache();
+        await executionService.runCode({ questionId: 3, languageId: 1, sourceCode: 'public class Main {}' });
+        assert.equal(sentPayload.languageId, 8);
+      } finally {
+        executionService.invalidateLanguageCache();
+        apiClient.get = originalGet;
+        apiClient.post = originalPost;
+      }
+    });
+
     it('rejects a language response that omits the captured languageName field', async () => {
       const originalGet = apiClient.get;
       apiClient.get = async () => ({

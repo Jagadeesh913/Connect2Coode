@@ -42,6 +42,31 @@ interface QuestionOption {
   testCases?: QuestionTestCase[];
 }
 
+const TEST_CASE_PREVIEW_LENGTH = 400;
+
+const TestCaseText = ({ value, label, className }: { value: string; label: string; className: string }) => {
+  const [expanded, setExpanded] = useState(false);
+  const isLarge = value.length > TEST_CASE_PREVIEW_LENGTH;
+
+  return (
+    <div>
+      <pre className={`${className} ${isLarge && !expanded ? 'max-h-20 overflow-y-hidden' : ''}`}>
+        {isLarge && !expanded ? `${value.slice(0, TEST_CASE_PREVIEW_LENGTH)}…` : value}
+      </pre>
+      {isLarge && (
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          className="mt-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+        >
+          {expanded ? `Show less ${label}` : `Show complete ${label}`}
+        </button>
+      )}
+    </div>
+  );
+};
+
 const toQuestionOption = (rawItem: unknown): QuestionOption | null => {
   const item = rawItem as Record<string, unknown> | null;
   if (!item || typeof item.id !== 'number') return null;
@@ -563,7 +588,7 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
       const res = await adminQuestionService.adminTestCode(
         {
           questionId: qId,
-          languageId: selectedLangObj?.referenceId ?? selectedLanguageId,
+          languageId: selectedLanguageId,
           sourceCode,
         },
         controller.signal
@@ -614,7 +639,7 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
       const res = await adminQuestionService.adminSubmitCode(
         {
           questionId: qId,
-          languageId: selectedLangObj?.referenceId ?? selectedLanguageId,
+          languageId: selectedLanguageId,
           sourceCode,
         },
         controller.signal
@@ -1012,15 +1037,11 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
                             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-slate-900">
                               <div>
                                 <span className="text-[10px] text-slate-400 block font-semibold">Input:</span>
-                                <pre className="p-1.5 bg-slate-50 dark:bg-slate-900 rounded border border-slate-200/60 dark:border-slate-800/60 overflow-x-auto whitespace-pre-wrap max-h-20">
-                                  {tc.input}
-                                </pre>
+                                <TestCaseText value={tc.input} label="input" className="p-1.5 bg-slate-50 dark:bg-slate-900 rounded border border-slate-200/60 dark:border-slate-800/60 overflow-x-auto whitespace-pre-wrap" />
                               </div>
                               <div>
                                 <span className="text-[10px] text-slate-400 block font-semibold">Expected:</span>
-                                <pre className="p-1.5 bg-slate-50 dark:bg-slate-900 rounded border border-slate-200/60 dark:border-slate-800/60 overflow-x-auto whitespace-pre-wrap max-h-20 text-emerald-600 dark:text-emerald-400">
-                                  {tc.expectedOutput}
-                                </pre>
+                                <TestCaseText value={tc.expectedOutput} label="expected output" className="p-1.5 bg-slate-50 dark:bg-slate-900 rounded border border-slate-200/60 dark:border-slate-800/60 overflow-x-auto whitespace-pre-wrap text-emerald-600 dark:text-emerald-400" />
                               </div>
                             </div>
                             {tc.explanation && (
@@ -1202,14 +1223,19 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
                         </AdminBadge>
                       </div>
 
+                      {(tc.executionTime !== undefined || tc.memoryUsage !== undefined) && (
+                        <div className="flex flex-wrap gap-2 mb-2 text-[11px] text-slate-600 dark:text-slate-400">
+                          {tc.executionTime !== undefined && <span>Time: <strong>{tc.executionTime}</strong></span>}
+                          {tc.memoryUsage !== undefined && <span>Memory: <strong>{tc.memoryUsage}</strong></span>}
+                        </div>
+                      )}
+
                       {/* Details Grid: Input, Expected, Output, Error */}
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2 pt-2 border-t border-slate-200/50 dark:border-slate-800/50 text-[11px]">
                         {inputToDisplay && (
                           <div>
                             <span className="text-slate-500 font-semibold block mb-0.5">Input:</span>
-                            <pre className="p-2 bg-white/80 dark:bg-slate-950 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto whitespace-pre-wrap">
-                              {inputToDisplay}
-                            </pre>
+                            <TestCaseText value={inputToDisplay} label="input" className="p-2 bg-white/80 dark:bg-slate-950 rounded-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto whitespace-pre-wrap" />
                           </div>
                         )}
                         {expectedToDisplay && (
@@ -1217,9 +1243,7 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
                             <span className="text-emerald-600 dark:text-emerald-400 font-semibold block mb-0.5">
                               Expected Output:
                             </span>
-                            <pre className="p-2 bg-emerald-100/50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 rounded-lg border border-emerald-200 dark:border-emerald-900/40 overflow-x-auto whitespace-pre-wrap">
-                              {expectedToDisplay}
-                            </pre>
+                            <TestCaseText value={expectedToDisplay} label="expected output" className="p-2 bg-emerald-100/50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 rounded-lg border border-emerald-200 dark:border-emerald-900/40 overflow-x-auto whitespace-pre-wrap" />
                           </div>
                         )}
                         {tc.actualOutput && (
@@ -1227,23 +1251,21 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
                             <span className="text-slate-700 dark:text-slate-300 font-semibold block mb-0.5">
                               Actual Output:
                             </span>
-                            <pre
+                            <TestCaseText
+                              value={tc.actualOutput}
+                              label="actual output"
                               className={`p-2 rounded-lg border overflow-x-auto whitespace-pre-wrap ${
                                 isPassed
                                   ? 'bg-white/80 dark:bg-slate-950 border-slate-200/80 dark:border-slate-800/80'
                                   : 'bg-rose-100/40 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/40 text-rose-800 dark:text-rose-200'
                               }`}
-                            >
-                              {tc.actualOutput}
-                            </pre>
+                            />
                           </div>
                         )}
                         {tc.errorMessage && (
                           <div className="md:col-span-3">
                             <span className="text-rose-500 font-semibold block mb-0.5">Error:</span>
-                            <pre className="p-2 bg-rose-100/50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 rounded-lg border border-rose-200 dark:border-rose-900/40 overflow-x-auto whitespace-pre-wrap">
-                              {tc.errorMessage}
-                            </pre>
+                            <TestCaseText value={tc.errorMessage} label="error details" className="p-2 bg-rose-100/50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 rounded-lg border border-rose-200 dark:border-rose-900/40 overflow-x-auto whitespace-pre-wrap" />
                           </div>
                         )}
                       </div>

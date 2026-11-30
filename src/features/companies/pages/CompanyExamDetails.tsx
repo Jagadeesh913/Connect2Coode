@@ -49,6 +49,7 @@ export const CompanyExamDetails: React.FC = () => {
   const effectiveCompanyId = companyId;
 
   const [details, setDetails] = useState<CompanyExamDetailsData | null>(null);
+  const hasMarks = (details?.exam.totalMarks ?? 0) > 0;
   const safeSourceUrl = getSafeExternalUrl(details?.exam.sourceUrl);
   const [company, setCompany] = useState<Company | null>(null);
   const [siblingExams, setSiblingExams] = useState<CompanyExamItem[]>([]);
@@ -364,8 +365,8 @@ export const CompanyExamDetails: React.FC = () => {
                 </div>
               </div>
 
-              {/* 4 KPI METRIC CARDS */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+              {/* Exam metrics */}
+              <div className={`grid grid-cols-2 ${hasMarks ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3 sm:gap-4 mt-8 pt-6 border-t border-slate-200/80 dark:border-slate-800/80`}>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70 flex items-center gap-3.5 shadow-2xs">
                   <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <Clock className="w-5 h-5" />
@@ -394,19 +395,21 @@ export const CompanyExamDetails: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70 flex items-center gap-3.5 shadow-2xs">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                    <Award className="w-5 h-5" />
+                {hasMarks && (
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70 flex items-center gap-3.5 shadow-2xs">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <Award className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        Total Marks
+                      </span>
+                      <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                        {details.exam.totalMarks} Marks
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      Total Marks
-                    </span>
-                    <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                      {details.exam.totalMarks} Marks
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70 flex items-center gap-3.5 shadow-2xs">
                   <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -582,7 +585,7 @@ export const CompanyExamDetails: React.FC = () => {
                                 {round.questionCount} Questions
                               </span>
                             )}
-                            {round.totalMarks !== null && round.totalMarks !== undefined && (
+                            {(round.totalMarks ?? 0) > 0 && (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-white dark:bg-[#0D1322] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-2xs">
                                 <Award className="w-3.5 h-3.5 text-amber-500" />
                                 {round.totalMarks} Marks
@@ -657,7 +660,7 @@ export const CompanyExamDetails: React.FC = () => {
                                     )}
 
                                     {/* Section Marks */}
-                                    {sec.totalMarks !== null && sec.totalMarks !== undefined && (
+                                    {(sec.totalMarks ?? 0) > 0 && (
                                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
                                         <Award className="w-3 h-3 text-slate-400" />
                                         {sec.totalMarks} Marks
@@ -708,7 +711,7 @@ export const CompanyExamDetails: React.FC = () => {
                   </div>
 
                   {/* High level specifications grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 dark:border-slate-800/80">
+                  <div className={`grid grid-cols-1 ${hasMarks ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4 pt-4 border-t border-slate-200/80 dark:border-slate-800/80`}>
                     <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/70 dark:border-slate-800/60">
                       <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
                         Total Test Duration
@@ -727,14 +730,16 @@ export const CompanyExamDetails: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/70 dark:border-slate-800/60">
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-                        Maximum Marks
-                      </span>
-                      <span className="text-xl font-extrabold text-amber-600 dark:text-amber-400">
-                        {details.exam.totalMarks} Marks
-                      </span>
-                    </div>
+                    {hasMarks && (
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/70 dark:border-slate-800/60">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                          Maximum Marks
+                        </span>
+                        <span className="text-xl font-extrabold text-amber-600 dark:text-amber-400">
+                          {details.exam.totalMarks} Marks
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

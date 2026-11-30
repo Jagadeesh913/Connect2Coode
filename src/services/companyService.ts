@@ -54,6 +54,9 @@ const mapReference = (value: unknown, label: string): ReferenceRef => {
 
 const mapCompanyExam = (value: unknown): CompanyExamItem => {
   if (!isRecord(value)) throw new Error('Unexpected company exam record format');
+  const sourceUrl = value.sourceUrl == null || value.sourceUrl === 0
+    ? null
+    : requireString(value.sourceUrl, 'company exam source URL').trim();
   return {
     id: requireFiniteNumber(value.id, 'company exam ID'),
     companyId: requireFiniteNumber(value.companyId, 'company exam company ID'),
@@ -62,8 +65,10 @@ const mapCompanyExam = (value: unknown): CompanyExamItem => {
     description: requireString(value.description, 'company exam description'),
     totalDurationMinutes: requireFiniteNumber(value.totalDurationMinutes, 'company exam duration'),
     totalQuestions: requireFiniteNumber(value.totalQuestions, 'company exam question count'),
-    totalMarks: requireFiniteNumber(value.totalMarks, 'company exam marks'),
-    sourceUrl: requireString(value.sourceUrl, 'company exam source URL'),
+    totalMarks: value.totalMarks == null
+      ? null
+      : requireFiniteNumber(value.totalMarks, 'company exam marks'),
+    sourceUrl: sourceUrl && sourceUrl !== '0' ? sourceUrl : null,
     isActive: requireBoolean(value.isActive, 'company exam active flag'),
   };
 };

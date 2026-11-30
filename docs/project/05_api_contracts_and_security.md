@@ -116,6 +116,8 @@ Historically, the client sent `jwtToken` in mutating request bodies in addition 
 | `/question` | `POST` | `ADMIN_ONLY` | Creates/updates a problem with title, description, constraints, numeric `timeLimit`, numeric `memoryLimit`, hints, and taxonomy references. The admin form requires both limits to be greater than zero and sends the API field names unchanged. Success must return a positive saved ID; updates must return the requested ID. The separate test-case mutation is non-atomic, so the admin form adopts the saved identity and invalidates problem caches before attaching test cases. A failed attachment can then be retried as an update without duplicating the question. |
 | `/question/{id}/testCases` | `POST` | `ADMIN_ONLY` | Sends the complete edited test-case array (`input`, `expectedOutput`, `isHidden`, `displayOrder`). No authenticated GET contract is established; test-case reads reuse the authoritative question-detail response. Test cases, including hidden cases, remain backend-owned: failed mutations remain errors and must never fall back to browser storage or static client fixtures. |
 
+Question updates send the selected company set when an existing association is removed, including an empty array to remove the last one. Association persistence depends on the backend update semantics and has not been live verified in this frontend checkout.
+
 ### C. Code Execution Engine ([`src/services/executionService.ts`](../../src/services/executionService.ts))
 | Endpoint | Method | Access | Description / Payload |
 | :--- | :---: | :--- | :--- |
@@ -125,6 +127,8 @@ Historically, the client sent `jwtToken` in mutating request bodies in addition 
 | `/admin/submitCode` | `POST` | `ADMIN_ONLY` | Admin SUBMIT: runs all test cases without saving submission history. The authenticated production action returned five full-suite verdicts on 2026-11-11. |
 
 `ProblemDetails` invalidates and refetches submission history after a completed user submission. It does not synthesize a local history row or store submitted source code/results in browser storage.
+
+Problem and admin execution callers supply the selected `/language` table ID to `executionService`, which resolves it through the catalog and sends the corresponding `referenceId` as the API payload's `languageId`. This avoids collisions between table IDs and reference IDs from different languages.
 
 The admin runtime editor retains in-memory drafts by the composite question ID and language-table ID. Opening another question or switching languages cannot silently execute the previous question/language draft; Reset Boilerplate updates only the active draft. Both admin execution surfaces render aggregate time and memory after run/submit, and the question-bank sandbox also renders per-case values when returned.
 
@@ -144,6 +148,8 @@ Fresh discovery and modernization used a newly created Postman collection rather
 | `/admin/companyRole` | `POST` | `ADMIN_ONLY` | Creates or updates recruitment role (`roleName`, `roleCode`, `salary`). |
 | `/admin/examSection` | `POST` | `ADMIN_ONLY` | Creates or updates an exam section / round. `sectionTypeId` and optional `questionTypeId` must be selected from `EXAM SECTION TYPE` and `QUESTION TYPE`; no legacy numeric fallback is permitted. |
 | `/admin/companyExam` | `POST` | `ADMIN_ONLY` | Creates or updates company exam schedule (`examName`, `year`, `totalDurationMinutes`). |
+
+Company exam list and detail responses accept missing or null `totalMarks`. Missing, null, blank, or zero `sourceUrl` values are normalized to `null`, including a string containing `0`.
 
 ### E. Aptitude & MCQ Assessment ([`src/services/mcqService.ts`](../../src/services/mcqService.ts), [`src/services/admin/adminMcqService.ts`](../../src/services/admin/adminMcqService.ts))
 | Endpoint | Method | Access | Description / Payload |

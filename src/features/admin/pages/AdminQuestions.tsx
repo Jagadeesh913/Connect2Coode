@@ -373,11 +373,6 @@ export const AdminQuestions: React.FC = () => {
           [...existingIds].some((id) => !selectedIds.has(id)) ||
           [...existingNames].some((name) => !selectedNames.has(name));
 
-        if (removesExistingAssociation) {
-          toast.error('Removing a company is not supported by the current API. Keep existing companies or ask the backend team to add association removal.');
-          return;
-        }
-
         const newOnly = resolvedCompanies.filter(
           (c) =>
             typeof c.id === 'number' &&
@@ -386,7 +381,9 @@ export const AdminQuestions: React.FC = () => {
             !existingNames.has(c.name.toLowerCase())
         );
 
-        companiesToSubmit = newOnly.length > 0 ? newOnly : undefined;
+        companiesToSubmit = removesExistingAssociation
+          ? resolvedCompanies.filter((c) => typeof c.id === 'number' && c.id > 0)
+          : newOnly.length > 0 ? newOnly : undefined;
       }
 
       const questionPayload: QuestionPayload = {

@@ -585,6 +585,12 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
     });
   };
 
+  const handleInvalidSubmit: Parameters<typeof handleSubmit>[1] = (validationErrors) => {
+    setActiveTab('METADATA');
+    const firstError = Object.values(validationErrors).find((error) => error?.message);
+    toast.error(firstError?.message || 'Please correct the problem metadata before saving.');
+  };
+
   return (
     <AdminModal
       isOpen={isOpen}
@@ -631,7 +637,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleSubmit(handleFormSubmit)}
+              onClick={handleSubmit(handleFormSubmit, handleInvalidSubmit)}
               disabled={submitting || referenceLoading || Boolean(referenceError)}
               className="flex-1 sm:flex-initial px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs hover:shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 text-center"
             >
@@ -641,7 +647,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         </div>
       }
     >
-      <form aria-busy={referenceLoading || submitting} onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5 font-sans text-left">
+      <form aria-busy={referenceLoading || submitting} onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-5 font-sans text-left">
         <RequestStatus
           pending={referenceLoading}
           error={referenceError}

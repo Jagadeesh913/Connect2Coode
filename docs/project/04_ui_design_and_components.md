@@ -145,6 +145,8 @@ In `PracticePage` and `AdminQuestions`, the shared `CodingQuestionTable` combine
 
 `DashboardCodeRunner` loads one bounded question page for its initial selector, then exposes sequential **Load more** pagination. Backend search has its own sequential result pagination, manual question-ID lookup remains available, and reload preserves the active loaded selection. Selection commits synchronize their ref before React state and keep manual-input updates outside state updaters, preventing an async catalog response from overwriting a newer manual selection. Request generations discard stale page responses after a reload or search, while catalog merges do not retrigger the selected question-detail request. This keeps the full bank discoverable without request fan-out proportional to its size.
 
+In the dashboard code runner, test case inputs, expected outputs, actual outputs, and error details longer than 400 characters start with a short preview. Each field offers a button to show its complete value and collapse it again.
+
 Practice and aptitude filter choices are semantic toggle buttons with `aria-pressed` and visible keyboard focus. List pages replace rows with context-matched skeletons when an uncached filter/page query begins; controls that can issue competing page requests remain disabled until that query settles.
 
 `AdminTable` replaces every visible row with same-column shimmer cells whenever its owning request is pending, including refreshes with prior data. Clickable rows expose equivalent Enter/Space activation and visible focus. Detail modals use shaped skeletons for unavailable records and nested lists rather than text-only spinners.
@@ -155,7 +157,15 @@ Practice and aptitude filter choices are semantic toggle buttons with `aria-pres
 
 The workspace keeps the verified sample test case execution contract for Run and full-evaluation endpoint for Submit. The admin code runners share the same language registry, disable duplicate actions during a request, and report the returned pass/fail count instead of showing a success toast for failed cases. Admin question create/edit requires the question contract's `timeLimit` and `memoryLimit`, preserves both values during authoritative detail editing, and shows them in the question inspector. Admin run/submit results show aggregate time and memory, plus per-case metrics in the question-bank sandbox, without attaching guessed units to opaque `time` or `memory` values.
 
+The dashboard code runner also shows each returned test case's time and memory beside its verdict. Aggregate metrics appear when the API supplies them.
+
+The admin question editor sends the complete selected company set when an existing association is removed. Removing the final company sends `companies: []`; edits that only add companies retain the established incremental association payload.
+
+When an admin question fails metadata validation during Update Problem, the editor switches to Metadata & Content and shows the first validation message. This also applies when the user is viewing Test Cases at submit time.
+
 Aptitude and Company Preparation never construct answer choices. When an MCQ list row has no `options`, Aptitude offers an explicit per-card load action and Company Preparation loads detail when its solve modal opens. Both surfaces show request progress, a retryable error, or the backend-confirmed empty-option state. Admin system information describes configured JWT/session-role state and does not claim a live token or RBAC health check.
+
+Company Prep shows marks only when the value is positive on exam cards, exam summaries, assessment rounds, and nested sections. An Official Portal link appears only when the exam supplies a usable external URL.
 
 The Profile Hub's monthly activity visualization uses a split “Practice signal” design: a dark branded summary rail presents the selected month's total attempts, active days, and peak daily attempts beside a fixed six-week calendar trail. It opens on the current month, provides accessible previous/next arrow controls, and prevents navigation into future months. A visible Sunday-through-Saturday rail aligns every calendar row at all breakpoints. Each in-month date is represented by the official transparent logo mark; inactive dates are muted and grayscale, while one, two, and three-or-more attempts progressively reveal the full violet/blue mark. The trail outlines today and makes recorded days keyboard-focusable with date/count labels. The Coding Performance card retains the streak and difficulty cards without the redundant aggregate solved/attempted/submission strip or segmented bar.
 

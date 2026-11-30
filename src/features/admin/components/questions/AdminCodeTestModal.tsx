@@ -187,7 +187,7 @@ export const AdminCodeTestModal: React.FC<AdminCodeTestModalProps> = ({
     try {
       const res = await adminQuestionService.adminTestCode({
         questionId: Number(question.id),
-        languageId: selectedLangObj?.referenceId || selectedLanguageId,
+        languageId: selectedLanguageId,
         sourceCode,
       }, controller.signal);
       if (controller.signal.aborted) return;
@@ -226,7 +226,7 @@ export const AdminCodeTestModal: React.FC<AdminCodeTestModalProps> = ({
     try {
       const res = await adminQuestionService.adminSubmitCode({
         questionId: Number(question.id),
-        languageId: selectedLangObj?.referenceId || selectedLanguageId,
+        languageId: selectedLanguageId,
         sourceCode,
       }, controller.signal);
       if (controller.signal.aborted) return;

@@ -117,6 +117,43 @@ describe('BATCH 5 AUDIT REMEDIATION TEST SUITE: Editorial & Service Resilience',
       }
     });
 
+    it('accepts missing marks and portal URLs on exam list and detail responses', async () => {
+      const originalGet = apiClient.get;
+      const originalPost = apiClient.post;
+      const exam = {
+        id: 1,
+        companyId: 2,
+        examName: 'Placement Test',
+        year: 2026,
+        description: '',
+        totalDurationMinutes: 60,
+        totalQuestions: 10,
+        isActive: true,
+      };
+      const exams = [
+        { ...exam, totalMarks: null, sourceUrl: null },
+        { ...exam, id: 2, totalMarks: 0, sourceUrl: 0 },
+        { ...exam, id: 3, totalMarks: 0, sourceUrl: ' 0 ' },
+        { ...exam, id: 4, totalMarks: 100, sourceUrl: 'https://example.com' },
+      ];
+      apiClient.get = async () => ({ data: { exam: exams[0], roles: [], pattern: [] } });
+      apiClient.post = async () => ({ data: {
+        content: exams, totalElements: exams.length, totalPages: 1, pageNumber: 0, pageSize: 20,
+      } });
+
+      try {
+        const detail = await companyService.getCompanyExamDetails(1);
+        assert.deepEqual(detail.data.exam, exams[0]);
+        const list = await companyService.getCompanyExamsList(2);
+        assert.deepEqual(list.data.content, [
+          exams[0], { ...exams[1], sourceUrl: null }, { ...exams[2], sourceUrl: null }, exams[3],
+        ]);
+      } finally {
+        apiClient.get = originalGet;
+        apiClient.post = originalPost;
+      }
+    });
+
     it('rejects malformed nested exam records before the page renders them', async () => {
       const originalGet = apiClient.get;
       apiClient.get = async () => ({

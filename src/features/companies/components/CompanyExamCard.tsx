@@ -15,6 +15,7 @@ export const CompanyExamCard: React.FC<CompanyExamCardProps> = ({
   companyId,
   companyName,
 }) => {
+  const hasMarks = (exam.totalMarks ?? 0) > 0;
   const safeSourceUrl = getSafeExternalUrl(exam.sourceUrl);
 
   return (
@@ -71,7 +72,7 @@ export const CompanyExamCard: React.FC<CompanyExamCardProps> = ({
         )}
 
         {/* Exam Metric Highlights */}
-        <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800/80">
+        <div className={`grid ${hasMarks ? 'grid-cols-3' : 'grid-cols-2'} gap-2 mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800/80`}>
           <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70">
             <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 mb-1" />
             <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -88,13 +89,15 @@ export const CompanyExamCard: React.FC<CompanyExamCardProps> = ({
             <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Questions</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70">
-            <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 mb-1" />
-            <span className="text-xs font-bold text-slate-900 dark:text-white">
-              {exam.totalMarks}
-            </span>
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Marks</span>
-          </div>
+          {hasMarks && (
+            <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800/70">
+              <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 mb-1" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">
+                {exam.totalMarks}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Marks</span>
+            </div>
+          )}
         </div>
       </div>
 

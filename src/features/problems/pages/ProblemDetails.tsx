@@ -673,7 +673,7 @@ interface VendorFullscreenDocument extends Document {
 
     const payload = {
       questionId: activeQuestionId,
-      languageId: selectedLanguage.referenceId || selectedLanguage.id,
+      languageId: selectedLanguage.id,
       sourceCode: currentCode,
     };
 
@@ -736,7 +736,7 @@ interface VendorFullscreenDocument extends Document {
 
     const payload = {
       questionId: activeQuestionId,
-      languageId: selectedLanguage.referenceId || selectedLanguage.id,
+      languageId: selectedLanguage.id,
       sourceCode: currentCode,
     };
 

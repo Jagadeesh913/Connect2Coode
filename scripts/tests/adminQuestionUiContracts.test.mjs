@@ -16,9 +16,10 @@ describe('Admin question UI contracts', () => {
     );
     assert.match(
       source,
-      /onClick=\{handleSubmit\(handleFormSubmit\)\}[\s\S]*?disabled=\{submitting \|\| referenceLoading \|\| Boolean\(referenceError\)\}/,
+      /onClick=\{handleSubmit\(handleFormSubmit, handleInvalidSubmit\)\}[\s\S]*?disabled=\{submitting \|\| referenceLoading \|\| Boolean\(referenceError\)\}/,
       'Save must remain disabled until required dynamic options are authoritative'
     );
+    assert.match(source, /setActiveTab\('METADATA'\);\s*const firstError = Object\.values\(validationErrors\)/);
   });
 
   it('surfaces retryable dynamic filter failures instead of silently showing empty filters', () => {
@@ -61,6 +62,9 @@ describe('Admin question UI contracts', () => {
     assert.doesNotMatch(source, /Existing associations cannot be removed by the current API/);
     assert.match(source, /handleRemoveCompany\(c\)/);
     assert.match(source, /setSelectedCompanies\(\(current\) => current\.filter/);
+    const saveSource = fs.readFileSync('src/features/admin/pages/AdminQuestions.tsx', 'utf8');
+    assert.doesNotMatch(saveSource, /Removing a company is not supported/);
+    assert.match(saveSource, /companiesToSubmit = removesExistingAssociation\s*\? resolvedCompanies\.filter/);
   });
 
   it('isolates runtime code drafts by question and language', () => {
@@ -84,6 +88,10 @@ describe('Admin question UI contracts', () => {
       'src/features/admin/components/questions/AdminCodeTestModal.tsx',
       'utf8'
     );
+    const dashboardRunnerSource = fs.readFileSync(
+      'src/features/admin/components/dashboard/DashboardCodeRunner.tsx',
+      'utf8'
+    );
 
     assert.match(formSource, /register\('timeLimit'\)/);
     assert.match(formSource, /register\('memoryLimit'\)/);
@@ -93,5 +101,7 @@ describe('Admin question UI contracts', () => {
     assert.match(runnerSource, /Memory: \{result\.memoryUsage\}/);
     assert.match(runnerSource, /Time: <strong>\{tc\.executionTime\}<\/strong>/);
     assert.match(runnerSource, /Memory: <strong>\{tc\.memoryUsage\}<\/strong>/);
+    assert.match(dashboardRunnerSource, /Time: <strong>\{tc\.executionTime\}<\/strong>/);
+    assert.match(dashboardRunnerSource, /Memory: <strong>\{tc\.memoryUsage\}<\/strong>/);
   });
 });

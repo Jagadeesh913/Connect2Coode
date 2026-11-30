@@ -12,8 +12,8 @@ export interface CompanyExamItem {
   description: string;
   totalDurationMinutes: number;
   totalQuestions: number;
-  totalMarks: number;
-  sourceUrl: string;
+  totalMarks: number | null;
+  sourceUrl: string | null;
   isActive: boolean;
 }
 
