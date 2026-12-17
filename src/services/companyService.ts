@@ -13,6 +13,7 @@ import type {
   PaginatedData,
   PageRequestPayload,
 } from '../features/companies/types/companyExam';
+import { sortExamSections } from '../features/companies/utils/examSectionHierarchy';
 
 export type CompanyItem = Company;
 
@@ -85,24 +86,31 @@ const mapCompanyRole = (value: unknown): CompanyRoleItem => {
   };
 };
 
-const mapCompanyExamSection = (value: unknown, depth = 0): CompanyExamSectionItem => {
+const mapCompanyExamSection = (
+  value: unknown,
+  depth = 0,
+  expectedParentId: number | null = null
+): CompanyExamSectionItem => {
   if (!isRecord(value) || depth > 10) {
     throw new Error('Unexpected company exam section record format');
   }
-  const childSections = value.sections === undefined
+  const id = requireFiniteNumber(value.id, 'company exam section ID');
+  const childSections = value.sections === undefined || value.sections === null
     ? undefined
     : Array.isArray(value.sections)
-      ? value.sections.map((section) => mapCompanyExamSection(section, depth + 1))
+      ? sortExamSections(
+          value.sections.map((section) => mapCompanyExamSection(section, depth + 1, id))
+        )
       : (() => { throw new Error('Unexpected company exam child sections format'); })();
 
   const optionalNumber = (field: unknown, label: string): number | null | undefined =>
     field === undefined || field === null ? field : requireFiniteNumber(field, label);
 
   return {
-    id: requireFiniteNumber(value.id, 'company exam section ID'),
+    id,
     companyExamId: requireFiniteNumber(value.companyExamId, 'company exam section exam ID'),
-    parentSectionId: value.parentSectionId === null
-      ? null
+    parentSectionId: value.parentSectionId === null || value.parentSectionId === undefined
+      ? expectedParentId
       : requireFiniteNumber(value.parentSectionId, 'company exam parent section ID'),
     sectionName: requireString(value.sectionName, 'company exam section name'),
     sectionType: mapReference(value.sectionType, 'company exam section type'),
@@ -306,7 +314,7 @@ export const companyService = {
       data: {
         exam: mapCompanyExam(res.data.exam),
         roles: res.data.roles.map(mapCompanyRole),
-        pattern: res.data.pattern.map((section) => mapCompanyExamSection(section)),
+        pattern: sortExamSections(res.data.pattern.map((section) => mapCompanyExamSection(section))),
       },
     };
   },

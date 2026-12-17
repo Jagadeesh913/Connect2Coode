@@ -185,17 +185,62 @@ export const CompanyExamDetails: React.FC = () => {
 
   const companyResolvedId = company?.id || effectiveCompanyId || details?.exam?.companyId;
 
+  const renderSectionMetaBadges = (section: CompanyExamSectionItem): React.ReactNode => {
+    const secBadge = getQuestionTypeBadge(
+      section.questionType?.refCode,
+      section.questionType?.refName
+    );
+    return (
+      <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+        {section.questionType && (
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${secBadge.className}`}
+          >
+            {secBadge.icon}
+            {secBadge.label}
+          </span>
+        )}
+        {(section.durationMinutes ?? 0) > 0 && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
+            <Clock className="w-3 h-3 text-slate-400" />
+            {section.durationMinutes}m
+          </span>
+        )}
+        {section.questionCount !== null && section.questionCount !== undefined && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
+            <FileText className="w-3 h-3 text-slate-400" />
+            {section.questionCount} Qs
+          </span>
+        )}
+        {(section.totalMarks ?? 0) > 0 && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
+            <Award className="w-3 h-3 text-slate-400" />
+            {section.totalMarks} Marks
+          </span>
+        )}
+      </div>
+    );
+  };
+
   const renderSubsections = (sections: CompanyExamSectionItem[]): React.ReactNode => (
-    <div className="ml-4 border-l-2 border-blue-200 dark:border-blue-900 pl-4 space-y-2">
-      {sections.map((section) => (
-        <div key={section.id} className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-            <span className="font-semibold">{section.sectionName}</span>
-            <span className="text-xs text-slate-500">{section.sectionType?.refName}</span>
-            {section.questionType && <span className="text-xs text-blue-600 dark:text-blue-400">{section.questionType.refName}</span>}
-            {section.durationMinutes != null && <span className="text-xs">{section.durationMinutes}m</span>}
-            {section.questionCount != null && <span className="text-xs">{section.questionCount} Qs</span>}
-            {section.totalMarks != null && <span className="text-xs">{section.totalMarks} marks</span>}
+    <div className="ml-3 sm:ml-6 border-l-2 border-blue-200/80 dark:border-blue-900/70 pl-3.5 sm:pl-4 space-y-2.5">
+      {sections.map((section, idx) => (
+        <div key={section.id || `sub-${idx}`} className="space-y-2.5">
+          <div className="rounded-xl bg-slate-50/80 dark:bg-[#111A2E]/60 border border-slate-200/70 dark:border-slate-800/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-5 h-5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold flex items-center justify-center shrink-0">
+                {section.sequenceNumber || idx + 1}
+              </span>
+              <div className="min-w-0">
+                <span className="font-semibold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block truncate">
+                  {section.sectionName}
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {section.sectionType?.refName || 'Sub-section'}
+                </span>
+              </div>
+            </div>
+            {renderSectionMetaBadges(section)}
           </div>
           {section.sections?.length ? renderSubsections(section.sections) : null}
         </div>
@@ -591,7 +636,7 @@ export const CompanyExamDetails: React.FC = () => {
 
                           {/* Round Metrics Badges */}
                           <div className="flex items-center gap-2 flex-wrap sm:justify-end">
-                            {round.durationMinutes && (
+                            {(round.durationMinutes ?? 0) > 0 && (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-white dark:bg-[#0D1322] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-2xs">
                                 <Clock className="w-3.5 h-3.5 text-blue-500" />
                                 {round.durationMinutes} Minutes
@@ -623,19 +668,12 @@ export const CompanyExamDetails: React.FC = () => {
                         {/* Nested Sections inside this Round */}
                         {round.sections && round.sections.length > 0 ? (
                           <div className="p-4 sm:p-6 divide-y divide-slate-200/80 dark:divide-slate-800/80">
-                            {round.sections.map((sec, secIdx) => {
-                              const secBadge = getQuestionTypeBadge(
-                                sec.questionType?.refCode,
-                                sec.questionType?.refName
-                              );
-
-                              return (
-                                <React.Fragment key={sec.id || `sec-${secIdx}`}>
-                                <div
-                                  className={`py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                                    secIdx === 0 ? 'pt-1' : ''
-                                  }`}
-                                >
+                            {round.sections.map((sec, secIdx) => (
+                              <div
+                                key={sec.id || `sec-${secIdx}`}
+                                className={`py-3.5 sm:py-4 space-y-3 ${secIdx === 0 ? 'pt-1' : ''}`}
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                   <div className="flex items-center gap-3">
                                     <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">
                                       {sec.sequenceNumber || secIdx + 1}
@@ -650,46 +688,13 @@ export const CompanyExamDetails: React.FC = () => {
                                     </div>
                                   </div>
 
-                                  <div className="flex items-center gap-2 flex-wrap sm:justify-end pl-9 sm:pl-0">
-                                    {/* Question Type Badge */}
-                                    {sec.questionType && (
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${secBadge.className}`}
-                                      >
-                                        {secBadge.icon}
-                                        {secBadge.label}
-                                      </span>
-                                    )}
-
-                                    {/* Section Duration */}
-                                    {sec.durationMinutes !== null && sec.durationMinutes !== undefined && (
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
-                                        <Clock className="w-3 h-3 text-slate-400" />
-                                        {sec.durationMinutes}m
-                                      </span>
-                                    )}
-
-                                    {/* Section Question Count */}
-                                    {sec.questionCount !== null && sec.questionCount !== undefined && (
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
-                                        <FileText className="w-3 h-3 text-slate-400" />
-                                        {sec.questionCount} Qs
-                                      </span>
-                                    )}
-
-                                    {/* Section Marks */}
-                                    {(sec.totalMarks ?? 0) > 0 && (
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#111A2E] text-slate-700 dark:text-slate-300">
-                                        <Award className="w-3 h-3 text-slate-400" />
-                                        {sec.totalMarks} Marks
-                                      </span>
-                                    )}
+                                  <div className="pl-9 sm:pl-0">
+                                    {renderSectionMetaBadges(sec)}
                                   </div>
                                 </div>
                                 {sec.sections?.length ? renderSubsections(sec.sections) : null}
-                                </React.Fragment>
-                              );
-                            })}
+                              </div>
+                            ))}
                           </div>
                         ) : (
                           <div className="p-4 sm:p-5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">

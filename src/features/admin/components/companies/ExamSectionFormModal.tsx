@@ -5,6 +5,11 @@ import { FormFieldError } from '../../../../shared/components/ui/FormFieldError'
 import { C2CSelect } from '../../../../shared/components/ui/C2CSelect';
 import { RequestStatus } from '../../../../shared/components/ui/RequestStatus';
 import type { CompanyExamSectionItem } from '../../../companies/types/companyExam';
+import {
+  getCandidateParentSections,
+  getNextSectionSequenceNumber,
+  resolveSectionTypeIdForParent,
+} from '../../../companies/utils/examSectionHierarchy';
 import { ListTree, Clock, FileText, Award, Hash } from 'lucide-react';
 import { useReferenceGroup } from '../../../references/hooks/useReferenceGroup';
 
@@ -51,8 +56,9 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
     handleSubmit,
     reset,
     watch,
+    getValues,
     setValue,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<ExamSectionFormData>({
     defaultValues: {
       id: null,
@@ -105,6 +111,7 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
   );
 
   useEffect(() => {
+    if (!isOpen) return;
     if (initialData) {
       reset({
         id: initialData.id ? Number(initialData.id) : null,
@@ -119,59 +126,58 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
         sequenceNumber: initialData.sequenceNumber || 1,
       });
     } else {
+      const resolvedParentId = defaultParentId ?? null;
       reset({
         id: null,
         companyExamId,
-        parentSectionId: defaultParentId,
+        parentSectionId: resolvedParentId,
         sectionName: '',
         sectionTypeId: 0,
         questionTypeId: null,
         questionCount: null,
         durationMinutes: null,
         totalMarks: null,
-        sequenceNumber: existingSections.filter((section) => section.parentSectionId === defaultParentId).length + 1,
+        sequenceNumber: getNextSectionSequenceNumber(existingSections, resolvedParentId),
       });
     }
-  }, [initialData, companyExamId, existingSections, defaultParentId, reset]);
+  }, [isOpen, initialData, companyExamId, existingSections, defaultParentId, reset]);
+
+  const toOptionalNonNegativeNumber = (value: number | null | undefined): number | null =>
+    value !== null && value !== undefined && Number.isFinite(Number(value))
+      ? Number(value)
+      : null;
 
   const handleFormSubmit = (data: ExamSectionFormData) => {
+    if (submitting) return;
     onSubmit({
       ...data,
       companyExamId: Number(companyExamId),
       parentSectionId: data.parentSectionId ? Number(data.parentSectionId) : null,
       sectionTypeId: Number(data.sectionTypeId),
       questionTypeId: data.questionTypeId ? Number(data.questionTypeId) : null,
-      questionCount: data.questionCount !== null && data.questionCount !== undefined && String(data.questionCount) !== '' ? Number(data.questionCount) : null,
-      durationMinutes: data.durationMinutes !== null && data.durationMinutes !== undefined && String(data.durationMinutes) !== '' ? Number(data.durationMinutes) : null,
-      totalMarks: data.totalMarks !== null && data.totalMarks !== undefined && String(data.totalMarks) !== '' ? Number(data.totalMarks) : null,
+      questionCount: toOptionalNonNegativeNumber(data.questionCount),
+      durationMinutes: toOptionalNonNegativeNumber(data.durationMinutes),
+      totalMarks: toOptionalNonNegativeNumber(data.totalMarks),
       sequenceNumber: Number(data.sequenceNumber) || 1,
     });
   };
 
-  // Exclude the edited section and its descendants to prevent cycles.
-  const excludedIds = new Set<number>();
-  if (initialData?.id) {
-    const visit = (id: number) => {
-      if (excludedIds.has(id)) return;
-      excludedIds.add(id);
-      existingSections.filter((section) => section.parentSectionId === id).forEach((child) => visit(child.id));
-    };
-    visit(initialData.id);
-  }
-  const candidateParents = existingSections.filter((section) => !excludedIds.has(section.id));
+  // Build ordered parent options while excluding the edited branch to prevent cycles.
+  const candidateParents = useMemo(
+    () => getCandidateParentSections(existingSections, initialData?.id),
+    [existingSections, initialData?.id]
+  );
 
-  // Smart auto-selection: If classification is unset (0), automatically select ROUND for top-level or SECTION for nested
+  // Auto-select ROUND for top-level or SECTION for nested entries when opened or once references load.
   useEffect(() => {
-    if (sectionTypes.length === 0) return;
-    const currentSectionTypeId = watch('sectionTypeId');
-    if (currentSectionTypeId && currentSectionTypeId !== 0) return;
-    const parentId = watch('parentSectionId');
-    const targetCode = parentId ? 'SECTION' : 'ROUND';
-    const match = sectionTypes.find((item) => item.refCode?.toUpperCase() === targetCode);
-    if (match) {
-      setValue('sectionTypeId', match.id, { shouldValidate: true });
+    if (!isOpen || sectionTypes.length === 0) return;
+    const currentSectionTypeId = Number(getValues('sectionTypeId'));
+    if (currentSectionTypeId > 0) return;
+    const resolvedId = resolveSectionTypeIdForParent(sectionTypes, getValues('parentSectionId'));
+    if (resolvedId > 0) {
+      setValue('sectionTypeId', resolvedId, { shouldValidate: true });
     }
-  }, [sectionTypes, setValue, watch]);
+  }, [isOpen, initialData, defaultParentId, sectionTypes, getValues, setValue]);
 
   return (
     <AdminModal
@@ -237,10 +243,16 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
               <input
                 id="exam-section-sequence"
                 type="number"
-                {...register('sequenceNumber', { required: true, valueAsNumber: true })}
+                min={1}
+                {...register('sequenceNumber', {
+                  required: 'Sequence # is required',
+                  valueAsNumber: true,
+                  min: { value: 1, message: 'Sequence # must be at least 1' },
+                })}
                 className="w-full pl-8 pr-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
               />
             </div>
+            <FormFieldError error={errors.sequenceNumber?.message} />
           </div>
         </div>
 
@@ -255,7 +267,7 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
                 -- None (Top-Level Assessment Round) --
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-                Initial Round
+                {isEditing ? 'Top-Level Round' : 'Initial Round'}
               </span>
             </div>
           ) : (
@@ -265,19 +277,23 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
               onChange={(val) => {
                 const nextParentId = val === '' ? null : Number(val);
                 setValue('parentSectionId', nextParentId, { shouldValidate: true });
-                if (nextParentId) {
-                  const sectionItem = sectionTypes.find((item) => item.refCode?.toUpperCase() === 'SECTION');
-                  if (sectionItem) setValue('sectionTypeId', sectionItem.id, { shouldValidate: true });
-                } else {
-                  const roundItem = sectionTypes.find((item) => item.refCode?.toUpperCase() === 'ROUND');
-                  if (roundItem) setValue('sectionTypeId', roundItem.id, { shouldValidate: true });
+                const resolvedTypeId = resolveSectionTypeIdForParent(sectionTypes, nextParentId);
+                if (resolvedTypeId > 0) {
+                  setValue('sectionTypeId', resolvedTypeId, { shouldValidate: true });
+                }
+                if (!isEditing && !dirtyFields.sequenceNumber) {
+                  setValue(
+                    'sequenceNumber',
+                    getNextSectionSequenceNumber(existingSections, nextParentId),
+                    { shouldValidate: true }
+                  );
                 }
               }}
               options={[
                 { value: '', label: '-- None (Top-Level Assessment Round) --' },
                 ...candidateParents.map((parent) => ({
-                  value: String(parent.id),
-                  label: `${parent.parentSectionId ? 'Section' : 'Round'}: ${parent.sectionName}`,
+                  value: String(parent.section.id),
+                  label: parent.label,
                 })),
               ]}
               className="w-full"
@@ -286,7 +302,9 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
           )}
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {candidateParents.length === 0
-              ? 'No previous rounds exist in this exam yet. This entry will be created as a top-level assessment round.'
+              ? isEditing
+                ? 'No other rounds or sections are available to act as a parent.'
+                : 'No previous rounds exist in this exam yet. This entry will be created as a top-level assessment round.'
               : 'Select a round or section to add a child section beneath it.'}
           </p>
         </div>
@@ -400,13 +418,16 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
               <input
                 id="exam-section-duration-minutes"
                 type="number"
+                min={0}
                 {...register('durationMinutes', {
                   setValueAs: (v) => (v === '' ? null : Number(v)),
+                  validate: (v) => v === null || v === undefined || (Number.isFinite(v) && v >= 0) || 'Must be 0 or greater',
                 })}
                 placeholder="e.g. 15"
                 className="w-full pl-8 pr-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
               />
             </div>
+            <FormFieldError error={errors.durationMinutes?.message} />
           </div>
 
           <div className="space-y-1.5">
@@ -418,13 +439,16 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
               <input
                 id="exam-section-question-count"
                 type="number"
+                min={0}
                 {...register('questionCount', {
                   setValueAs: (v) => (v === '' ? null : Number(v)),
+                  validate: (v) => v === null || v === undefined || (Number.isFinite(v) && v >= 0) || 'Must be 0 or greater',
                 })}
                 placeholder="e.g. 10"
                 className="w-full pl-8 pr-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
               />
             </div>
+            <FormFieldError error={errors.questionCount?.message} />
           </div>
 
           <div className="space-y-1.5">
@@ -436,13 +460,16 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
               <input
                 id="exam-section-total-marks"
                 type="number"
+                min={0}
                 {...register('totalMarks', {
                   setValueAs: (v) => (v === '' ? null : Number(v)),
+                  validate: (v) => v === null || v === undefined || (Number.isFinite(v) && v >= 0) || 'Must be 0 or greater',
                 })}
                 placeholder="e.g. 10"
                 className="w-full pl-8 pr-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
               />
             </div>
+            <FormFieldError error={errors.totalMarks?.message} />
           </div>
         </div>
       </form>

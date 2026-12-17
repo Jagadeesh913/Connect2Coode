@@ -31,6 +31,12 @@ const { questionService } = await import('../../src/services/questionService.ts'
 const { adminQuestionService } = await import('../../src/services/admin/adminQuestionService.ts');
 const { apiClient } = await import('../../src/core/api/apiClient.ts');
 const { getProblemEditorial } = await import('../../src/features/problems/utils/problemEditorial.ts');
+const {
+  collectExcludedParentIds,
+  getCandidateParentSections,
+  getNextSectionSequenceNumber,
+  resolveSectionTypeIdForParent,
+} = await import('../../src/features/companies/utils/examSectionHierarchy.ts');
 
 describe('BATCH 5 AUDIT REMEDIATION TEST SUITE: Editorial & Service Resilience', () => {
 
@@ -531,6 +537,235 @@ describe('BATCH 5 AUDIT REMEDIATION TEST SUITE: Editorial & Service Resilience',
       const solvedBookmarked = computeActionAriaLabels(true, true);
       assert.equal(solvedBookmarked.solveAriaLabel, 'Mark as Not Answered');
       assert.equal(solvedBookmarked.bookmarkAriaLabel, 'Remove Bookmark');
+    });
+  });
+
+  describe('Company Exam Nested Sections Mapper & Hierarchy Helpers', () => {
+    const roundType = {
+      id: 99,
+      refGroupCode: 'EXAM SECTION TYPE',
+      refCode: 'ROUND',
+      refName: 'Round',
+      isActive: true,
+    };
+    const sectionType = {
+      id: 100,
+      refGroupCode: 'EXAM SECTION TYPE',
+      refCode: 'SECTION',
+      refName: 'Section',
+      isActive: true,
+    };
+    const sqlQuestionType = {
+      id: 89,
+      refGroupCode: 'QUESTION TYPE',
+      refCode: 'SQL',
+      refName: 'SQL',
+      isActive: true,
+    };
+
+    it('maps multi-level nested sections, tolerates sections: null, infers missing child parentSectionId, and sorts by sequenceNumber', async () => {
+      const originalGet = apiClient.get;
+      apiClient.get = async () => ({
+        statusCode: 200,
+        data: {
+          exam: {
+            id: 5,
+            companyId: 2,
+            examName: 'TCS NQT',
+            year: 2026,
+            description: 'National qualifier',
+            totalDurationMinutes: 120,
+            totalQuestions: 50,
+            totalMarks: null,
+            sourceUrl: null,
+            isActive: true,
+          },
+          roles: [],
+          pattern: [
+            {
+              id: 20,
+              companyExamId: 5,
+              parentSectionId: null,
+              sectionName: 'Technical Round',
+              sectionType: roundType,
+              sequenceNumber: 2,
+              sections: [
+                {
+                  id: 22,
+                  companyExamId: 5,
+                  parentSectionId: null,
+                  sectionName: 'SQL Subsection',
+                  sectionType: sectionType,
+                  questionType: sqlQuestionType,
+                  questionCount: 5,
+                  durationMinutes: 15,
+                  totalMarks: 0,
+                  sequenceNumber: 2,
+                  sections: null,
+                },
+                {
+                  id: 21,
+                  companyExamId: 5,
+                  sectionName: 'DSA Subsection',
+                  sectionType: sectionType,
+                  sequenceNumber: 1,
+                  sections: [
+                    {
+                      id: 23,
+                      companyExamId: 5,
+                      parentSectionId: 21,
+                      sectionName: 'Trees & Graphs',
+                      sectionType: sectionType,
+                      sequenceNumber: 1,
+                      sections: null,
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 10,
+              companyExamId: 5,
+              parentSectionId: null,
+              sectionName: 'Aptitude Round',
+              sectionType: roundType,
+              sequenceNumber: 1,
+              sections: null,
+            },
+          ],
+        },
+      });
+
+      try {
+        const res = await companyService.getCompanyExamDetails(5);
+        assert.equal(res.data.pattern.length, 2);
+        assert.equal(res.data.pattern[0].id, 10);
+        assert.equal(res.data.pattern[0].sections, undefined);
+        assert.equal(res.data.pattern[1].id, 20);
+        assert.equal(res.data.pattern[1].sections.length, 2);
+        assert.equal(res.data.pattern[1].sections[0].id, 21);
+        assert.equal(res.data.pattern[1].sections[0].parentSectionId, 20);
+        assert.equal(res.data.pattern[1].sections[0].sections[0].id, 23);
+        assert.equal(res.data.pattern[1].sections[0].sections[0].sections, undefined);
+        assert.equal(res.data.pattern[1].sections[1].id, 22);
+        assert.equal(res.data.pattern[1].sections[1].parentSectionId, 20);
+      } finally {
+        apiClient.get = originalGet;
+      }
+    });
+
+    it('rejects nested section depth beyond 10 levels', async () => {
+      const originalGet = apiClient.get;
+      let node = {
+        id: 12,
+        companyExamId: 1,
+        parentSectionId: 11,
+        sectionName: 'Leaf',
+        sectionType,
+      };
+      for (let i = 11; i >= 1; i -= 1) {
+        node = {
+          id: i,
+          companyExamId: 1,
+          parentSectionId: i === 1 ? null : i - 1,
+          sectionName: `Level ${i}`,
+          sectionType: i === 1 ? roundType : sectionType,
+          sections: [node],
+        };
+      }
+      apiClient.get = async () => ({
+        statusCode: 200,
+        data: {
+          exam: {
+            id: 1,
+            companyId: 2,
+            examName: 'Deep Exam',
+            year: 2026,
+            description: '',
+            totalDurationMinutes: 60,
+            totalQuestions: 10,
+            isActive: true,
+          },
+          roles: [],
+          pattern: [node],
+        },
+      });
+
+      try {
+        await assert.rejects(
+          () => companyService.getCompanyExamDetails(1),
+          /Unexpected company exam section record format/
+        );
+      } finally {
+        apiClient.get = originalGet;
+      }
+    });
+
+    it('excludes edited branch descendants, resolves ROUND vs SECTION types, and computes next sibling sequence', () => {
+      const tree = [
+        {
+          id: 1,
+          companyExamId: 5,
+          parentSectionId: null,
+          sectionName: 'Technical',
+          sectionType: roundType,
+          sequenceNumber: 1,
+          sections: [
+            {
+              id: 2,
+              companyExamId: 5,
+              parentSectionId: 1,
+              sectionName: 'Coding',
+              sectionType: sectionType,
+              sequenceNumber: 2,
+              sections: [
+                {
+                  id: 3,
+                  companyExamId: 5,
+                  parentSectionId: null,
+                  sectionName: 'Graphs',
+                  sectionType: sectionType,
+                  sequenceNumber: 1,
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 4,
+          companyExamId: 5,
+          parentSectionId: null,
+          sectionName: 'HR Interview',
+          sectionType: roundType,
+          sequenceNumber: 2,
+        },
+      ];
+
+      const excludedForRoot1 = collectExcludedParentIds(tree, 1);
+      assert.deepEqual([...excludedForRoot1].sort((a, b) => a - b), [1, 2, 3]);
+
+      const candidatesWhenEditingRoot1 = getCandidateParentSections(tree, 1);
+      assert.deepEqual(
+        candidatesWhenEditingRoot1.map((item) => item.section.id),
+        [4]
+      );
+
+      const candidatesWhenCreating = getCandidateParentSections(tree, null);
+      assert.deepEqual(
+        candidatesWhenCreating.map((item) => ({ id: item.section.id, label: item.label })),
+        [
+          { id: 1, label: 'Round #1: Technical' },
+          { id: 2, label: '↳ Section #2: Coding (in Technical)' },
+          { id: 3, label: '↳ ↳ Section #1: Graphs (in Coding)' },
+          { id: 4, label: 'Round #2: HR Interview' },
+        ]
+      );
+
+      assert.equal(resolveSectionTypeIdForParent([roundType, sectionType], null), 99);
+      assert.equal(resolveSectionTypeIdForParent([roundType, sectionType], 2), 100);
+      assert.equal(getNextSectionSequenceNumber(tree, null), 3);
+      assert.equal(getNextSectionSequenceNumber(tree, 1), 3);
+      assert.equal(getNextSectionSequenceNumber(tree, 4), 1);
     });
   });
 

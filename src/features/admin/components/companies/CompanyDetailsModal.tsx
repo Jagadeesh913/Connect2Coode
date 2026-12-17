@@ -363,6 +363,8 @@ export const CompanyDetailsModal: React.FC<CompanyDetailsModalProps> = ({
       });
       toast.success(formData.id ? 'Exam Section updated successfully' : 'Exam Section created successfully');
       setIsSectionModalOpen(false);
+      setSelectedSection(null);
+      setDefaultSectionParentId(null);
       await fetchExamDetails(activeExamForSection.id);
     } catch (err: unknown) {
       toast.error(getActionableErrorMessage(err, 'Failed to save exam section.'));
@@ -633,18 +635,47 @@ export const CompanyDetailsModal: React.FC<CompanyDetailsModalProps> = ({
                       };
                       collectSections(rounds);
                       const renderChildren = (items: CompanyExamSectionItem[]): React.ReactNode => (
-                        <div className="pl-4 space-y-1.5 border-l-2 border-blue-500/30">
-                          {items.map((section) => (
-                            <div key={section.id} className="space-y-1.5">
+                        <div className="pl-4 sm:pl-5 space-y-1.5 border-l-2 border-blue-500/30">
+                          {items.map((section, sIdx) => (
+                            <div key={section.id || `sub-${sIdx}`} className="space-y-1.5">
                               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800/60 flex items-center justify-between gap-2 text-[11px]">
-                                <div className="min-w-0">
-                                  <span className="font-semibold text-slate-800 dark:text-slate-200">{section.sectionName}</span>
-                                  <span className="ml-2 text-slate-500">{section.sectionType?.refName}</span>
+                                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                                  <span className="w-5 h-5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                    {section.sequenceNumber || sIdx + 1}
+                                  </span>
+                                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                    {section.sectionName}
+                                  </span>
+                                  {section.sectionType?.refName && (
+                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                      ({section.sectionType.refName})
+                                    </span>
+                                  )}
+                                  {section.questionType && (
+                                    <span className="px-1.5 py-0.2 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 text-[10px] font-bold border border-blue-200/60 dark:border-blue-900/40">
+                                      {section.questionType.refName || section.questionType.refCode}
+                                    </span>
+                                  )}
                                 </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <button type="button" onClick={(e) => handleOpenCreateSection(exam.id, exam.examName, flatSections, e, section.id)} aria-label={`Add subsection under ${section.sectionName}`} className="p-1 text-blue-600 cursor-pointer"><Plus className="w-3 h-3" /></button>
-                                  <button type="button" onClick={(e) => handleOpenEditSection(exam.id, exam.examName, section, flatSections, e)} aria-label={`Edit ${section.sectionName}`} className="p-1 text-slate-500 hover:text-amber-600 cursor-pointer"><Edit3 className="w-3 h-3" /></button>
-                                  <button type="button" onClick={() => setDeleteTarget({ kind: 'section', id: section.id, examId: exam.id, name: section.sectionName })} disabled={deleting} aria-label={`Delete ${section.sectionName}`} className="p-1 text-slate-500 hover:text-red-600 cursor-pointer disabled:opacity-50"><Trash2 className="w-3 h-3" /></button>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {(section.durationMinutes ?? 0) > 0 && (
+                                    <span className="text-slate-500 font-mono text-[10px]">
+                                      {section.durationMinutes}m
+                                    </span>
+                                  )}
+                                  {section.questionCount !== null && section.questionCount !== undefined && (
+                                    <span className="text-slate-500 font-mono text-[10px]">
+                                      {section.questionCount} Qs
+                                    </span>
+                                  )}
+                                  {(section.totalMarks ?? 0) > 0 && (
+                                    <span className="text-slate-500 font-mono text-[10px]">
+                                      {section.totalMarks} M
+                                    </span>
+                                  )}
+                                  <button type="button" onClick={(e) => handleOpenCreateSection(exam.id, exam.examName, flatSections, e, section.id)} aria-label={`Add subsection under ${section.sectionName}`} title="Add Sub-section" className="p-1 text-blue-600 cursor-pointer"><Plus className="w-3 h-3" /></button>
+                                  <button type="button" onClick={(e) => handleOpenEditSection(exam.id, exam.examName, section, flatSections, e)} aria-label={`Edit ${section.sectionName}`} title="Edit Section" className="p-1 text-slate-500 hover:text-amber-600 cursor-pointer"><Edit3 className="w-3 h-3" /></button>
+                                  <button type="button" onClick={() => setDeleteTarget({ kind: 'section', id: section.id, examId: exam.id, name: section.sectionName })} disabled={deleting} aria-label={`Delete ${section.sectionName}`} title="Delete Section" className="p-1 text-slate-500 hover:text-red-600 cursor-pointer disabled:opacity-50"><Trash2 className="w-3 h-3" /></button>
                                 </div>
                               </div>
                               {section.sections?.length ? renderChildren(section.sections) : null}
@@ -833,7 +864,7 @@ export const CompanyDetailsModal: React.FC<CompanyDetailsModalProps> = ({
                                               </div>
 
                                               <div className="flex items-center gap-2">
-                                                {round.durationMinutes && (
+                                                {(round.durationMinutes ?? 0) > 0 && (
                                                   <span className="text-[10px] text-slate-500 font-mono">
                                                     {round.durationMinutes}m
                                                   </span>
@@ -902,7 +933,12 @@ export const CompanyDetailsModal: React.FC<CompanyDetailsModalProps> = ({
       {activeExamForSection && (
         <ExamSectionFormModal
           isOpen={isSectionModalOpen}
-          onClose={() => setIsSectionModalOpen(false)}
+          onClose={() => {
+            if (savingAction) return;
+            setIsSectionModalOpen(false);
+            setSelectedSection(null);
+            setDefaultSectionParentId(null);
+          }}
           onSubmit={handleSaveSection}
           companyExamId={activeExamForSection.id}
           examName={activeExamForSection.name}
