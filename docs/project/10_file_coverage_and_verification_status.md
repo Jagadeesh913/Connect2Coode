@@ -288,7 +288,7 @@ Every first-party source file has been inspected and assigned a verified status 
 
 ## Admin company deletion integration (2026-12-17)
 
-`src/core/api/endpoints.ts`, `src/services/admin/adminCompanyService.ts`, `src/features/admin/pages/AdminCompanies.tsx`, and `src/features/admin/components/companies/CompanyDetailsModal.tsx` now contain the four supplied bodyless DELETE routes, admin confirmation controls, and success refreshes. Status: `PARTIALLY VERIFIED` until authenticated backend deletion is tested with disposable records; local static checks are reported separately.
+`src/core/api/endpoints.ts`, `src/services/admin/adminCompanyService.ts`, `src/features/admin/pages/AdminCompanies.tsx`, and `src/features/admin/components/companies/CompanyDetailsModal.tsx` use bodyless `apiClient.delete(...)` calls aligned to `/admin/company/{id}`, `/admin/companyExam/{id}`, `/admin/examSection/{id}`, and `/admin/companyRole/{id}` (matching `ADMIN_BASE`, `ADMIN_EXAM`, `ADMIN_EXAM_SECTION`, and `ADMIN_ROLE`, as unprefixed delete paths triggered the backend's 401 `JWT token is missing or invalid` unmapped-route fallback), with ID guards, admin confirmation controls, and post-delete refreshes. Status: `PARTIALLY VERIFIED` until authenticated backend deletion is tested with disposable records; local static checks and unit contract tests pass.
 
 ## Company exam section hierarchy (2026-12-17)
 

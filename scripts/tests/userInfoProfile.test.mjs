@@ -637,6 +637,35 @@ describe('BATCH-11: User Info & Profile API Contracts (GET/POST /userInfo/{userI
       assert.equal(capturedPayload.token, undefined);
       assert.equal(capturedPayload.jwttoken, undefined);
     });
+
+    it('adminCompanyService delete methods target /admin routes without bodies and leave auth to apiClient', async () => {
+      const originalDelete = apiClient.delete;
+      const calls = [];
+      apiClient.delete = async (...args) => {
+        calls.push(args);
+        return { statusCode: 200, message: 'Deleted', data: null };
+      };
+      tokenStorage.setAccessToken(TEST_TOKEN);
+
+      try {
+        await adminCompanyService.deleteCompany(7);
+        await adminCompanyService.deleteCompanyExam(12);
+        await adminCompanyService.deleteExamSection(42);
+        await adminCompanyService.deleteCompanyRole(9);
+        assert.deepEqual(calls, [
+          ['/admin/company/7'],
+          ['/admin/companyExam/12'],
+          ['/admin/examSection/42'],
+          ['/admin/companyRole/9'],
+        ]);
+        await assert.rejects(() => adminCompanyService.deleteCompany('  '), /Company ID is required/);
+        await assert.rejects(() => adminCompanyService.deleteCompanyExam(0), /Valid company exam ID/);
+        await assert.rejects(() => adminCompanyService.deleteExamSection(-1), /Valid exam section ID/);
+        await assert.rejects(() => adminCompanyService.deleteCompanyRole(Number.NaN), /Valid company role ID/);
+      } finally {
+        apiClient.delete = originalDelete;
+      }
+    });
   });
 
   describe('company catalog pagination', () => {

@@ -148,10 +148,10 @@ Fresh discovery and modernization used a newly created Postman collection rather
 | `/admin/companyRole` | `POST` | `ADMIN_ONLY` | Creates or updates recruitment role (`roleName`, `roleCode`, `salary`). |
 | `/admin/examSection` | `POST` | `ADMIN_ONLY` | Creates or updates an exam section / round. `sectionTypeId` and optional `questionTypeId` must be selected from `EXAM SECTION TYPE` and `QUESTION TYPE`; no legacy numeric fallback is permitted. |
 | `/admin/companyExam` | `POST` | `ADMIN_ONLY` | Creates or updates company exam schedule (`examName`, `year`, `totalDurationMinutes`). |
-| `/company/{companyId}` | `DELETE` | `ADMIN_ONLY` | Deletes a company by its existing numeric ID; bodyless request through `apiClient`. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
-| `/companyExam/{companyExamId}` | `DELETE` | `ADMIN_ONLY` | Deletes a company exam by its existing ID. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
-| `/examSection/{sectionId}` | `DELETE` | `ADMIN_ONLY` | Deletes an exam round or nested section by its existing ID. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
-| `/companyRole/{companyRoleId}` | `DELETE` | `ADMIN_ONLY` | Deletes a recruitment role by its existing ID. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
+| `/admin/company/{companyId}` | `DELETE` | `ADMIN_ONLY` | Deletes a company by its existing ID; bodyless request through `apiClient` using Bearer auth. Aligned to the `/admin/` write prefix after live unprefixed `/company/{id}` delete returned HTTP 401 (`JWT token is missing or invalid` route fallback); live delete acceptance `PARTIALLY VERIFIED`. |
+| `/admin/companyExam/{companyExamId}` | `DELETE` | `ADMIN_ONLY` | Deletes a company exam by its existing positive integer ID; bodyless Bearer request through `apiClient`. Aligned to `/admin/companyExam`; live delete acceptance `PARTIALLY VERIFIED`. |
+| `/admin/examSection/{sectionId}` | `DELETE` | `ADMIN_ONLY` | Deletes an exam round or nested section by its existing positive integer ID; bodyless Bearer request through `apiClient`. Aligned to `/admin/examSection`; live delete acceptance `PARTIALLY VERIFIED`. |
+| `/admin/companyRole/{companyRoleId}` | `DELETE` | `ADMIN_ONLY` | Deletes a recruitment role by its existing positive integer ID; bodyless Bearer request through `apiClient`. Aligned to `/admin/companyRole`; live delete acceptance `PARTIALLY VERIFIED`. |
 
 Company exam list and detail responses accept missing or null `totalMarks`. Missing, null, blank, or zero `sourceUrl` values are normalized to `null`, including a string containing `0`.
 

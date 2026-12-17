@@ -104,6 +104,14 @@ describe('API Integration: Endpoints, Contracts, & Payload Integrity', () => {
       assert.equal(API_ENDPOINTS.LEARNING_SHEET.ADMIN_SECTION_DELETE(8), '/admin/learningSheet/section/8');
       assert.equal(API_ENDPOINTS.LEARNING_SHEET.ADMIN_QUESTION_DELETE(8, 12), '/admin/learningSheet/section/8/question/12');
     });
+
+    it('uses the /admin namespace consistently for admin company deletion routes', () => {
+      assert.equal(API_ENDPOINTS.COMPANY.ADMIN_BASE, '/admin/company');
+      assert.equal(API_ENDPOINTS.COMPANY.DELETE_COMPANY(7), '/admin/company/7');
+      assert.equal(API_ENDPOINTS.COMPANY.DELETE_EXAM(12), '/admin/companyExam/12');
+      assert.equal(API_ENDPOINTS.COMPANY.DELETE_SECTION(42), '/admin/examSection/42');
+      assert.equal(API_ENDPOINTS.COMPANY.DELETE_ROLE(9), '/admin/companyRole/9');
+    });
   });
 
   describe('DSA learning sheet contracts', () => {

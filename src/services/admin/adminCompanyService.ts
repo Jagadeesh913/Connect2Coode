@@ -23,16 +23,47 @@ export type CompanyItem = Company;
  * Uses shared `apiClient` to interact with Java Spring Boot backend.
  */
 export const adminCompanyService = {
+  /**
+   * DELETE /api/v1/admin/company/:id
+   * Deletes a company using Bearer authentication attached centrally by apiClient.
+   */
   async deleteCompany(id: string | number): Promise<void> {
+    if (String(id).trim().length === 0) {
+      throw new Error('Company ID is required for deletion');
+    }
     await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_COMPANY(id));
   },
+
+  /**
+   * DELETE /api/v1/admin/companyExam/:id
+   * Deletes a company recruitment exam using Bearer authentication.
+   */
   async deleteCompanyExam(id: number): Promise<void> {
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('Valid company exam ID is required for deletion');
+    }
     await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_EXAM(id));
   },
+
+  /**
+   * DELETE /api/v1/admin/examSection/:id
+   * Deletes an exam round or nested section using Bearer authentication.
+   */
   async deleteExamSection(id: number): Promise<void> {
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('Valid exam section ID is required for deletion');
+    }
     await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_SECTION(id));
   },
+
+  /**
+   * DELETE /api/v1/admin/companyRole/:id
+   * Deletes a company recruitment role using Bearer authentication.
+   */
   async deleteCompanyRole(id: number): Promise<void> {
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('Valid company role ID is required for deletion');
+    }
     await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_ROLE(id));
   },
   async getCompaniesPaginated(
