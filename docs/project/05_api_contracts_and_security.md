@@ -148,8 +148,14 @@ Fresh discovery and modernization used a newly created Postman collection rather
 | `/admin/companyRole` | `POST` | `ADMIN_ONLY` | Creates or updates recruitment role (`roleName`, `roleCode`, `salary`). |
 | `/admin/examSection` | `POST` | `ADMIN_ONLY` | Creates or updates an exam section / round. `sectionTypeId` and optional `questionTypeId` must be selected from `EXAM SECTION TYPE` and `QUESTION TYPE`; no legacy numeric fallback is permitted. |
 | `/admin/companyExam` | `POST` | `ADMIN_ONLY` | Creates or updates company exam schedule (`examName`, `year`, `totalDurationMinutes`). |
+| `/company/{companyId}` | `DELETE` | `ADMIN_ONLY` | Deletes a company by its existing numeric ID; bodyless request through `apiClient`. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
+| `/companyExam/{companyExamId}` | `DELETE` | `ADMIN_ONLY` | Deletes a company exam by its existing ID. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
+| `/examSection/{sectionId}` | `DELETE` | `ADMIN_ONLY` | Deletes an exam round or nested section by its existing ID. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
+| `/companyRole/{companyRoleId}` | `DELETE` | `ADMIN_ONLY` | Deletes a recruitment role by its existing ID. Supplied endpoint; live delete acceptance `PARTIALLY VERIFIED`. |
 
 Company exam list and detail responses accept missing or null `totalMarks`. Missing, null, blank, or zero `sourceUrl` values are normalized to `null`, including a string containing `0`.
+
+The exam detail mapper reads nested `pattern[].sections[]` recursively, and the admin section save sends the chosen `parentSectionId` and backend reference IDs through `POST /admin/examSection`. The admin manager now lists all descendants, permits an existing round or section as parent, excludes the edited branch from its own parent options, and offers child creation at each displayed level. The learner exam detail renders descendants as well. These are `VERIFIED` source contracts; backend acceptance of a section beneath another section remains `PARTIALLY VERIFIED` until an authenticated disposable-record save and readback.
 
 ### E. Aptitude & MCQ Assessment ([`src/services/mcqService.ts`](../../src/services/mcqService.ts), [`src/services/admin/adminMcqService.ts`](../../src/services/admin/adminMcqService.ts))
 | Endpoint | Method | Access | Description / Payload |

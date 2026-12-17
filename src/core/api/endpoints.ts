@@ -29,6 +29,10 @@ export const API_ENDPOINTS = {
     ADMIN_ROLE: '/admin/companyRole',
     ADMIN_EXAM_SECTION: '/admin/examSection',
     ADMIN_EXAM: '/admin/companyExam',
+    DELETE_COMPANY: (id: string | number) => `/company/${id}`,
+    DELETE_EXAM: (id: number) => `/companyExam/${id}`,
+    DELETE_SECTION: (id: number) => `/examSection/${id}`,
+    DELETE_ROLE: (id: number) => `/companyRole/${id}`,
   },
   QUESTION: {
     BASE: '/question',

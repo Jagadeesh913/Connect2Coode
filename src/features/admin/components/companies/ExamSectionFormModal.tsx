@@ -29,6 +29,7 @@ interface ExamSectionFormModalProps {
   examName?: string;
   existingSections?: CompanyExamSectionItem[];
   initialData?: CompanyExamSectionItem | null;
+  defaultParentId?: number | null;
   submitting?: boolean;
 }
 
@@ -40,6 +41,7 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
   examName,
   existingSections = [],
   initialData,
+  defaultParentId = null,
   submitting = false,
 }) => {
   const isEditing = Boolean(initialData && initialData.id);
@@ -120,17 +122,17 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
       reset({
         id: null,
         companyExamId,
-        parentSectionId: null,
+        parentSectionId: defaultParentId,
         sectionName: '',
         sectionTypeId: 0,
         questionTypeId: null,
         questionCount: null,
         durationMinutes: null,
         totalMarks: null,
-        sequenceNumber: existingSections.length + 1,
+        sequenceNumber: existingSections.filter((section) => section.parentSectionId === defaultParentId).length + 1,
       });
     }
-  }, [initialData, companyExamId, existingSections.length, reset]);
+  }, [initialData, companyExamId, existingSections, defaultParentId, reset]);
 
   const handleFormSubmit = (data: ExamSectionFormData) => {
     onSubmit({
@@ -146,10 +148,17 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
     });
   };
 
-  // Filter root sections eligible to be parents (must be top-level rounds and cannot be itself)
-  const candidateParents = existingSections.filter(
-    (s) => (!initialData?.id || s.id !== initialData.id) && !s.parentSectionId
-  );
+  // Exclude the edited section and its descendants to prevent cycles.
+  const excludedIds = new Set<number>();
+  if (initialData?.id) {
+    const visit = (id: number) => {
+      if (excludedIds.has(id)) return;
+      excludedIds.add(id);
+      existingSections.filter((section) => section.parentSectionId === id).forEach((child) => visit(child.id));
+    };
+    visit(initialData.id);
+  }
+  const candidateParents = existingSections.filter((section) => !excludedIds.has(section.id));
 
   // Smart auto-selection: If classification is unset (0), automatically select ROUND for top-level or SECTION for nested
   useEffect(() => {
@@ -268,7 +277,7 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
                 { value: '', label: '-- None (Top-Level Assessment Round) --' },
                 ...candidateParents.map((parent) => ({
                   value: String(parent.id),
-                  label: `Round #${parent.sequenceNumber || parent.id}: ${parent.sectionName}`,
+                  label: `${parent.parentSectionId ? 'Section' : 'Round'}: ${parent.sectionName}`,
                 })),
               ]}
               className="w-full"
@@ -278,7 +287,7 @@ export const ExamSectionFormModal: React.FC<ExamSectionFormModalProps> = ({
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {candidateParents.length === 0
               ? 'No previous rounds exist in this exam yet. This entry will be created as a top-level assessment round.'
-              : 'Select an existing round to nest this as a sub-section (e.g. SQL inside Technical Assessment).'}
+              : 'Select a round or section to add a child section beneath it.'}
           </p>
         </div>
 

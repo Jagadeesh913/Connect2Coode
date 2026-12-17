@@ -286,6 +286,14 @@ Every first-party source file has been inspected and assigned a verified status 
   - `node scripts/verify-documentation.mjs`: canonical documentation files, cross-reference links verified with 0 broken links.
 - **Final-tree Verification**: `RUNTIME-VERIFIED` on Node 22.22.0. The local production bundle passed unit, E2E, contract regression suites, and real browser checks. Provider-level staging headers/routing remain `PARTIALLY VERIFIED` until an actual Vercel preview is exercised.
 
+## Admin company deletion integration (2026-12-17)
+
+`src/core/api/endpoints.ts`, `src/services/admin/adminCompanyService.ts`, `src/features/admin/pages/AdminCompanies.tsx`, and `src/features/admin/components/companies/CompanyDetailsModal.tsx` now contain the four supplied bodyless DELETE routes, admin confirmation controls, and success refreshes. Status: `PARTIALLY VERIFIED` until authenticated backend deletion is tested with disposable records; local static checks are reported separately.
+
+## Company exam section hierarchy (2026-12-17)
+
+`src/features/admin/components/companies/ExamSectionFormModal.tsx`, `src/features/admin/components/companies/CompanyDetailsModal.tsx`, and `src/features/companies/pages/CompanyExamDetails.tsx` now select valid nested parent IDs, manage all response descendants, and display nested sections in learner exam details. Status: `PARTIALLY VERIFIED` pending authenticated nested save/readback with disposable backend records; local checks are reported separately.
+
 ## Legal and Compliance Files (2026-11-17)
 
 | File | Status | Coverage |

@@ -9,6 +9,7 @@ import { Skeleton } from '../../../shared/components/ui/Skeleton';
 import { Pagination } from '../../../shared/components/ui/Pagination';
 import { CompanyFormModal, CompanyFormData } from '../components/companies/CompanyFormModal';
 import { CompanyDetailsModal } from '../components/companies/CompanyDetailsModal';
+import { ConfirmDialog } from '../../../shared/components/ui/ConfirmDialog';
 import { CompanyBrandLogo } from '../../companies/components/CompanyBrandLogo';
 import { adminCompanyService, CompanyItem } from '../../../services/admin/adminCompanyService';
 import { toast } from '@/shared/notifications/toast';
@@ -24,6 +25,7 @@ import {
   Eye,
   Globe,
   GraduationCap,
+  Trash2,
 } from 'lucide-react';
 
 export const AdminCompanies: React.FC = () => {
@@ -46,6 +48,8 @@ export const AdminCompanies: React.FC = () => {
   const [detailsLoading, setDetailsLoading] = useState<boolean>(false);
   const [editingCompanyId, setEditingCompanyId] = useState<string | number | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [companyToDelete, setCompanyToDelete] = useState<CompanyItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const mutationPendingRef = useRef(false);
 
   /**
@@ -192,6 +196,25 @@ export const AdminCompanies: React.FC = () => {
     }
   };
 
+  const handleDeleteCompany = async () => {
+    if (!companyToDelete?.id || mutationPendingRef.current) return;
+    mutationPendingRef.current = true;
+    setDeleting(true);
+    try {
+      await adminCompanyService.deleteCompany(companyToDelete.id);
+      inspectionId.current += 1;
+      setIsDetailsOpen(false);
+      setCompanyToDelete(null);
+      toast.success('Company deleted successfully.');
+      await Promise.all([fetchCompanies(), fetchAvailableCompanies()]);
+    } catch (err: unknown) {
+      toast.error(getActionableErrorMessage(err, 'Failed to delete company.'));
+    } finally {
+      mutationPendingRef.current = false;
+      setDeleting(false);
+    }
+  };
+
   const columns: Column<CompanyItem>[] = [
     {
       header: 'Identifier',
@@ -277,6 +300,9 @@ export const AdminCompanies: React.FC = () => {
             title="Edit Company"
           >
             {editingCompanyId === row.id ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Edit3 className="w-3.5 h-3.5" />}
+          </button>
+          <button type="button" onClick={() => setCompanyToDelete(row)} disabled={!row.id || deleting} aria-label={`Delete ${row.name}`} title="Delete Company" className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 cursor-pointer disabled:opacity-50">
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       ),
@@ -492,6 +518,9 @@ export const AdminCompanies: React.FC = () => {
                     >
                       {editingCompanyId === c.id ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Edit3 className="w-3.5 h-3.5" />}
                     </button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setCompanyToDelete(c); }} disabled={!c.id || deleting} aria-label={`Delete ${c.name}`} title="Delete Company" className="p-1.5 text-slate-500 hover:text-red-600 cursor-pointer disabled:opacity-50">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -538,6 +567,7 @@ export const AdminCompanies: React.FC = () => {
         loading={detailsLoading}
         initialTab={detailsTab}
       />
+      <ConfirmDialog isOpen={Boolean(companyToDelete)} onClose={() => !deleting && setCompanyToDelete(null)} onConfirm={handleDeleteCompany} title="Delete company?" description={companyToDelete ? `Delete ${companyToDelete.name}? This may affect its exams and associated records.` : ''} confirmLabel="Delete Company" variant="danger" submitting={deleting} />
     </div>
   );
 };

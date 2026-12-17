@@ -185,6 +185,24 @@ export const CompanyExamDetails: React.FC = () => {
 
   const companyResolvedId = company?.id || effectiveCompanyId || details?.exam?.companyId;
 
+  const renderSubsections = (sections: CompanyExamSectionItem[]): React.ReactNode => (
+    <div className="ml-4 border-l-2 border-blue-200 dark:border-blue-900 pl-4 space-y-2">
+      {sections.map((section) => (
+        <div key={section.id} className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+            <span className="font-semibold">{section.sectionName}</span>
+            <span className="text-xs text-slate-500">{section.sectionType?.refName}</span>
+            {section.questionType && <span className="text-xs text-blue-600 dark:text-blue-400">{section.questionType.refName}</span>}
+            {section.durationMinutes != null && <span className="text-xs">{section.durationMinutes}m</span>}
+            {section.questionCount != null && <span className="text-xs">{section.questionCount} Qs</span>}
+            {section.totalMarks != null && <span className="text-xs">{section.totalMarks} marks</span>}
+          </div>
+          {section.sections?.length ? renderSubsections(section.sections) : null}
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div className="w-full flex flex-col items-center pb-20 font-sans bg-[#FFFFFF] dark:bg-[#070A13] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 overflow-x-hidden">
       {/* Ambient background glows */}
@@ -612,8 +630,8 @@ export const CompanyExamDetails: React.FC = () => {
                               );
 
                               return (
+                                <React.Fragment key={sec.id || `sec-${secIdx}`}>
                                 <div
-                                  key={sec.id || `sec-${secIdx}`}
                                   className={`py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                                     secIdx === 0 ? 'pt-1' : ''
                                   }`}
@@ -668,6 +686,8 @@ export const CompanyExamDetails: React.FC = () => {
                                     )}
                                   </div>
                                 </div>
+                                {sec.sections?.length ? renderSubsections(sec.sections) : null}
+                                </React.Fragment>
                               );
                             })}
                           </div>

@@ -23,6 +23,18 @@ export type CompanyItem = Company;
  * Uses shared `apiClient` to interact with Java Spring Boot backend.
  */
 export const adminCompanyService = {
+  async deleteCompany(id: string | number): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_COMPANY(id));
+  },
+  async deleteCompanyExam(id: number): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_EXAM(id));
+  },
+  async deleteExamSection(id: number): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_SECTION(id));
+  },
+  async deleteCompanyRole(id: number): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.COMPANY.DELETE_ROLE(id));
+  },
   async getCompaniesPaginated(
     pageRequest: Partial<PageRequestPayload>,
     signal?: AbortSignal

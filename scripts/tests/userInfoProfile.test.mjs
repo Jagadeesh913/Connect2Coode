@@ -598,6 +598,18 @@ describe('BATCH-11: User Info & Profile API Contracts (GET/POST /userInfo/{userI
         sectionTypeId: 501,
       });
       assert.deepEqual(capturedPayload.sectionType, { id: 501 });
+      await adminCompanyService.saveOrUpdateExamSection({
+        id: null,
+        companyExamId: 10,
+        parentSectionId: 42,
+        sectionName: 'SQL Subsection',
+        sectionTypeId: 502,
+        questionTypeId: 601,
+      });
+      assert.equal(capturedPayload.companyExamId, 10);
+      assert.equal(capturedPayload.parentSectionId, 42);
+      assert.deepEqual(capturedPayload.sectionType, { id: 502 });
+      assert.deepEqual(capturedPayload.questionType, { id: 601 });
       assert.equal(capturedPayload.jwtToken, undefined);
       assert.equal(capturedPayload.token, undefined);
       assert.equal(capturedPayload.jwttoken, undefined);
