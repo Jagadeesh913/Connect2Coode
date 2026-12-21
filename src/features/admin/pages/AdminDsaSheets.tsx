@@ -537,7 +537,21 @@ export const AdminDsaSheets: React.FC = () => {
               {links.map((link) => (
                 <li key={link.id} className="flex items-start gap-3 p-4">
                   <span className="w-8 h-8 shrink-0 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300">{link.displayOrder}</span>
-                  <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-slate-900 dark:text-white">{link.question.title}</p><AdminBadge size="sm" variant={link.isActive ? 'success' : 'danger'}>{link.isActive ? 'Active' : 'Inactive'}</AdminBadge></div><p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{link.question.description}</p><p className="mt-2 text-[11px] text-slate-400">#{link.question.id} · {link.question.difficultyName} · {link.question.topicName}</p></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">{link.question.title}</p>
+                      <AdminBadge size="sm" variant={link.question.isOwnProblem === false ? 'neutral' : 'primary'}>
+                        {link.question.isOwnProblem === false ? 'External' : 'Native'}
+                      </AdminBadge>
+                      <AdminBadge size="sm" variant={link.isActive ? 'success' : 'danger'}>
+                        {link.isActive ? 'Active' : 'Inactive'}
+                      </AdminBadge>
+                    </div>
+                    {link.question.isOwnProblem !== false && link.question.description && (
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{link.question.description}</p>
+                    )}
+                    <p className="mt-2 text-[11px] text-slate-400">#{link.question.id} · {link.question.difficultyName} · {link.question.topicName}</p>
+                  </div>
                   <div className="flex items-center gap-1">
                     <button type="button" aria-label={`Edit ${link.question.title}`} onClick={() => openEditLink(link)} className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30"><Pencil className="w-4 h-4" /></button>
                     <button type="button" aria-label={`Remove ${link.question.title}`} onClick={() => setLinkToDelete(link)} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="w-4 h-4" /></button>

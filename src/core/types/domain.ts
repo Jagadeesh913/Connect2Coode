@@ -90,11 +90,19 @@ export interface Problem {
   isSolved: boolean;
   isBookmarked: boolean;
   isOwnProblem?: boolean;
+  isActive?: boolean;
+  askedDate?: string | null;
   leetCodeUrl?: string;
   gfgUrl?: string;
   hackerRankUrl?: string;
   description?: string;
   constraints?: string;
+  inputFormat?: string | null;
+  outputFormat?: string | null;
+  timeLimit?: number;
+  memoryLimit?: number;
+  timeLimitSeconds?: number | null;
+  memoryLimitMb?: number | null;
   difficultyRefName?: string;
   difficultyRefCode?: string;
   topicRefName?: string;
@@ -158,8 +166,12 @@ export interface Question {
   title: string;
   description: string;
   constraints?: string;
+  inputFormat?: string | null;
+  outputFormat?: string | null;
   timeLimit?: number;
   memoryLimit?: number;
+  timeLimitSeconds?: number | null;
+  memoryLimitMb?: number | null;
   difficultyRefGroupCode: string;
   difficultyRefCode: string;
   difficultyRefName: string;
@@ -192,6 +204,9 @@ export interface QuestionListItem {
   topicName: string;
   companies: QuestionCompanySummary[];
   questionPlatform: QuestionPlatformSummary | null;
+  leetCodeUrl?: string;
+  gfgUrl?: string;
+  hackerRankUrl?: string;
   isOwnProblem: boolean;
   isActive: boolean;
 }

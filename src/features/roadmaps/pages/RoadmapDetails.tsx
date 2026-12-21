@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { getExternalProblemLinks } from '../../problems/utils/externalProblemLinks';
 
 export interface JourneyNode {
   id: string;
@@ -609,8 +610,26 @@ export const RoadmapDetails: React.FC = () => {
                                             Solve
                                           </Link>
                                         ) : (
-                                          /* External Platform Links (GeeksforGeeks, LeetCode, HackerRank) - Temporarily Commented Out */
-                                          null
+                                          <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                                            {getExternalProblemLinks(p).length > 0 ? (
+                                              getExternalProblemLinks(p).map((link) => (
+                                                <a
+                                                  key={link.key}
+                                                  href={link.url}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  onClick={(e) => e.stopPropagation()}
+                                                  title={`Open on ${link.label}`}
+                                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono transition-colors ${link.buttonClassName}`}
+                                                >
+                                                  <span>{link.shortLabel}</span>
+                                                  <i className="fa-solid fa-arrow-up-right-from-square text-[9px]" />
+                                                </a>
+                                              ))
+                                            ) : (
+                                              <span className="text-[11px] text-neutral-400 font-mono">No link</span>
+                                            )}
+                                          </div>
                                         )}
                                       </div>
                                     );

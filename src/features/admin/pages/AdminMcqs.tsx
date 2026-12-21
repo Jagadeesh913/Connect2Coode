@@ -184,6 +184,7 @@ export const AdminMcqs: React.FC = () => {
   }, [subjects]);
 
   useEffect(() => {
+    if (subjectTopics.length === 0) return;
     setFormTopicRefCode((previous) =>
       subjectTopics.some((topic) => topic.refCode.toUpperCase() === previous.toUpperCase())
         ? previous
@@ -407,6 +408,12 @@ export const AdminMcqs: React.FC = () => {
         ? companies.find((c) => String(c.id) === String(formCompanyId))
         : null;
 
+      const selectedCompanyIdNum = formCompanyId ? Number(formCompanyId) : null;
+      const preservedCompanyName =
+        selectedCompanyIdNum !== null && editingMcq?.companyId === selectedCompanyIdNum
+          ? (editingMcq?.companyName ?? null)
+          : null;
+
       const payload: AdminSaveMcqPayload = {
         ...(editingMcq ? { id: Number(editingMcq.id) } : {}),
         subjectGroupCode: 'SUBJECT',
@@ -418,11 +425,11 @@ export const AdminMcqs: React.FC = () => {
         difficultyGroupCode: 'DIFF',
         difficultyRefCode: formDifficultyRefCode,
         difficultyRefName: matchedDifficulty?.refName || '',
-        companyId: formCompanyId ? Number(formCompanyId) : null,
-        companyName: matchedCompany?.name || null,
+        companyId: selectedCompanyIdNum,
+        companyName: matchedCompany?.name || preservedCompanyName,
         question: formQuestion.trim(),
         explanation: formExplanation.trim() || undefined,
-        isActive: true,
+        isActive: editingMcq ? (editingMcq.isActive ?? true) : true,
         options: mappedOptions,
       };
 
@@ -1079,9 +1086,10 @@ export const AdminMcqs: React.FC = () => {
                   type="text"
                   value={opt.optionText}
                   onChange={(e) => {
-                    const newOpts = [...formOptions];
-                    newOpts[index].optionText = e.target.value;
-                    setFormOptions(newOpts);
+                    const nextText = e.target.value;
+                    setFormOptions((prev) =>
+                      prev.map((o, idx) => (idx === index ? { ...o, optionText: nextText } : o))
+                    );
                   }}
                   placeholder={`Option ${opt.optionLabel} text...`}
                   className="flex-1 px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"

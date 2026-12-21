@@ -95,6 +95,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
     reset,
     setValue,
     getValues,
+    clearErrors,
     watch,
     formState: { errors },
   } = useForm<QuestionFormInput, unknown, QuestionFormData>({
@@ -139,6 +140,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
   useEffect(() => {
     if (!isOpen) {
       initializedFormIdentity.current = null;
+      setTestCaseErrors({});
       return;
     }
     const formIdentity = initialData?.id == null ? 'create' : `edit:${initialData.id}`;
@@ -176,37 +178,63 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
           (topicName && t.refCode.toLowerCase() === topicName)
       );
 
+      const platformObj =
+        initialData.questionPlatform && typeof initialData.questionPlatform === 'object'
+          ? initialData.questionPlatform
+          : null;
+      const platformString =
+        typeof initialData.questionPlatform === 'string'
+          ? initialData.questionPlatform
+          : '';
+      const qpfCode = initialData.qpfRefCode || platformObj?.refCode || '';
+      const qpfGroupCode = initialData.qpfRefGroupCode || platformObj?.refGroupCode || 'QPF';
       const qpfName = (
         initialData.qpfRefName ||
-        (initRec?.questionPlatform as string | undefined) ||
+        platformObj?.refName ||
+        platformString ||
         (initRec?.platformName as string | undefined) ||
         (initRec?.platform as string | undefined) ||
         ''
       ).toLowerCase().trim();
       const matchedQpf = qpfs.find(
         (q) =>
-          (initialData.qpfRefCode && q.refCode.toUpperCase() === initialData.qpfRefCode.toUpperCase()) ||
+          (qpfCode && q.refCode.toUpperCase() === qpfCode.toUpperCase()) ||
           (qpfName && q.refName.toLowerCase() === qpfName) ||
           (qpfName && q.refCode.toLowerCase() === qpfName) ||
           (qpfName && (qpfName.includes(q.refName.toLowerCase()) || q.refName.toLowerCase().includes(qpfName)))
       );
+
+      const resolvedTimeLimit =
+        initialData.timeLimit !== undefined && initialData.timeLimit !== null
+          ? initialData.timeLimit
+          : initialData.timeLimitSeconds !== undefined && initialData.timeLimitSeconds !== null
+          ? initialData.timeLimitSeconds
+          : undefined;
+      const resolvedMemoryLimit =
+        initialData.memoryLimit !== undefined && initialData.memoryLimit !== null
+          ? initialData.memoryLimit
+          : initialData.memoryLimitMb !== undefined && initialData.memoryLimitMb !== null
+          ? initialData.memoryLimitMb
+          : undefined;
 
       reset({
         id: initialData.id,
         title: initialData.title || '',
         description: initialData.description || '',
         constraints: initialData.constraints || extractConstraintsFromDescription(initialData.description),
-        timeLimit: initialData.timeLimit,
-        memoryLimit: initialData.memoryLimit,
+        inputFormat: initialData.inputFormat || '',
+        outputFormat: initialData.outputFormat || '',
+        timeLimit: resolvedTimeLimit,
+        memoryLimit: resolvedMemoryLimit,
         difficultyRefGroupCode: matchedDiff?.refGroupCode || initialData.difficultyRefGroupCode || 'DIFF',
         difficultyRefCode: matchedDiff?.refCode || initialData.difficultyRefCode || '',
         difficultyRefName: matchedDiff?.refName || initialData.difficultyRefName || '',
         topicRefGroupCode: matchedTopic?.refGroupCode || initialData.topicRefGroupCode || 'TOPIC',
         topicRefCode: matchedTopic?.refCode || initialData.topicRefCode || '',
         topicRefName: matchedTopic?.refName || initialData.topicRefName || '',
-        qpfRefGroupCode: matchedQpf?.refGroupCode || initialData.qpfRefGroupCode || 'QPF',
-        qpfRefCode: matchedQpf?.refCode || initialData.qpfRefCode || '',
-        qpfRefName: matchedQpf?.refName || initialData.qpfRefName || (initRec?.questionPlatform as string | undefined) || '',
+        qpfRefGroupCode: matchedQpf?.refGroupCode || qpfGroupCode,
+        qpfRefCode: matchedQpf?.refCode || qpfCode,
+        qpfRefName: matchedQpf?.refName || initialData.qpfRefName || platformObj?.refName || platformString || '',
         leetCodeUrl: initialData.leetCodeUrl || '',
         gfgUrl: initialData.gfgUrl || '',
         hackerRankUrl: initialData.hackerRankUrl || '',
@@ -247,9 +275,14 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         setSelectedCompanies([]);
       }
 
-      const resolvedTestCases = extractTestCasesFromProblem(initialData, testCaseTypes);
+      const isExternalInit = initialData.isOwnProblem === false;
+      const resolvedTestCases = isExternalInit
+        ? []
+        : extractTestCasesFromProblem(initialData, testCaseTypes);
       setTestCases(
-        testCaseTypes.length > 0
+        isExternalInit
+          ? []
+          : testCaseTypes.length > 0
           ? reconcileTestCasesWithReferenceTypes(resolvedTestCases, testCaseTypes)
           : resolvedTestCases
       );
@@ -263,6 +296,8 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         title: '',
         description: '',
         constraints: '',
+        inputFormat: '',
+        outputFormat: '',
         timeLimit: undefined,
         memoryLimit: undefined,
         difficultyRefGroupCode: defaultDiff?.refGroupCode || 'DIFF',
@@ -310,12 +345,18 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       groupField: 'difficultyRefGroupCode' | 'topicRefGroupCode' | 'qpfRefGroupCode',
       nameField: 'difficultyRefName' | 'topicRefName' | 'qpfRefName',
       fallbackName: string,
-      defaultGroup: string
+      defaultGroup: string,
+      fallbackId?: unknown
     ) => {
       if (getValues(codeField) || options.length === 0) return;
+      const numericFallbackId =
+        typeof fallbackId === 'number' && Number.isFinite(fallbackId)
+          ? fallbackId
+          : undefined;
       const normalized = fallbackName.toLowerCase().trim();
       const match = options.find((item) =>
-        normalized && (item.refName.toLowerCase() === normalized || item.refCode.toLowerCase() === normalized)
+        (numericFallbackId !== undefined && item.id === numericFallbackId) ||
+        (normalized && (item.refName.toLowerCase() === normalized || item.refCode.toLowerCase() === normalized))
       ) || (!initialData ? options[0] : undefined);
       if (!match) return;
       setValue(groupField, match.refGroupCode || defaultGroup, { shouldDirty: false });
@@ -330,7 +371,8 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       'difficultyRefGroupCode',
       'difficultyRefName',
       initialData?.difficultyRefName || (initRec?.difficultyName as string | undefined) || (initRec?.difficulty as string | undefined) || '',
-      'DIFF'
+      'DIFF',
+      initRec?.difficultyId
     );
     resolveReference(
       topics,
@@ -338,15 +380,30 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       'topicRefGroupCode',
       'topicRefName',
       initialData?.topicRefName || (initRec?.topicName as string | undefined) || (initRec?.topic as string | undefined) || '',
-      'TOPIC'
+      'TOPIC',
+      initRec?.topicId
     );
+    const initialPlatformObj =
+      initialData?.questionPlatform && typeof initialData.questionPlatform === 'object'
+        ? initialData.questionPlatform
+        : null;
+    const initialPlatformStr =
+      typeof initialData?.questionPlatform === 'string'
+        ? initialData.questionPlatform
+        : '';
     resolveReference(
       qpfs,
       'qpfRefCode',
       'qpfRefGroupCode',
       'qpfRefName',
-      initialData?.qpfRefName || (initRec?.questionPlatform as string | undefined) || (initRec?.platformName as string | undefined) || '',
-      'QPF'
+      initialData?.qpfRefName ||
+        initialPlatformObj?.refName ||
+        initialPlatformObj?.refCode ||
+        initialPlatformStr ||
+        (initRec?.platformName as string | undefined) ||
+        '',
+      'QPF',
+      initialPlatformObj?.id
     );
 
     if (allCompanies.length > 0) {
@@ -358,6 +415,14 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       setTestCases((current) => reconcileTestCasesWithReferenceTypes(current, testCaseTypes));
     }
   }, [isOpen, initialData, difficulties, topics, qpfs, allCompanies, testCaseTypes, getValues, setValue]);
+
+  const isOwnProblem = watch('isOwnProblem') ?? true;
+
+  useEffect(() => {
+    if (!isOwnProblem && activeTab === 'TESTCASES') {
+      setActiveTab('METADATA');
+    }
+  }, [isOwnProblem, activeTab]);
 
   const handleDifficultySelect = (selectedCode: string) => {
     const match = difficulties.find((d) => d.refCode === selectedCode);
@@ -439,6 +504,15 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       return;
     }
     setTestCases((prev) => prev.filter((_, i) => i !== index));
+    setTestCaseErrors((prev) => {
+      const next: Record<number, { input?: string; expectedOutput?: string; typeRefCode?: string }> = {};
+      Object.entries(prev).forEach(([key, value]) => {
+        const idx = Number(key);
+        if (idx < index) next[idx] = value;
+        else if (idx > index) next[idx - 1] = value;
+      });
+      return next;
+    });
   };
 
   const handleTestCaseChange = <K extends keyof QuestionTestCase>(index: number, field: K, value: QuestionTestCase[K]) => {
@@ -509,53 +583,51 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
     const finalIsActive = isNew ? (data.isActive !== false) : (data.isActive ?? true);
     const isOwn = data.isOwnProblem === true;
 
-    if (testCaseTypes.length === 0) {
-      setActiveTab('TESTCASES');
-      toast.error('Test case taxonomy options are loading or unavailable. Please retry.');
-      return;
-    }
+    let sanitizedTestCases: QuestionTestCase[] = [];
 
-    // Validate any test cases that have partial input/output or are required
-    const newErrors: Record<number, { input?: string; expectedOutput?: string; typeRefCode?: string }> = {};
-    let hasError = false;
-    for (let i = 0; i < testCases.length; i++) {
-      const tc = testCases[i];
-      const hasInput = Boolean(tc.input?.trim());
-      const hasOutput = Boolean(tc.expectedOutput?.trim());
+    if (isOwn) {
+      if (testCaseTypes.length === 0) {
+        setActiveTab('TESTCASES');
+        toast.error('Test case taxonomy options are loading or unavailable. Please retry.');
+        return;
+      }
 
-      // If either input or output is provided, or if isOwn is true, require complete valid test case
-      if (hasInput || hasOutput || isOwn) {
+      // Validate test cases for native problems
+      const newErrors: Record<number, { input?: string; expectedOutput?: string; typeRefCode?: string }> = {};
+      let hasError = false;
+      for (let i = 0; i < testCases.length; i++) {
+        const tc = testCases[i];
         const tcErr = validateTestCase(tc, testCaseTypes);
         if (tcErr) {
           newErrors[i] = tcErr;
           hasError = true;
         }
       }
-    }
 
-    if (hasError) {
-      setTestCaseErrors(newErrors);
-      setActiveTab('TESTCASES');
-      toast.error('Please resolve missing or invalid test case fields before saving.');
-      return;
-    }
+      if (hasError) {
+        setTestCaseErrors(newErrors);
+        setActiveTab('TESTCASES');
+        toast.error('Please resolve missing or invalid test case fields before saving.');
+        return;
+      }
 
-    const sanitizedTestCases: QuestionTestCase[] = testCases
-      .filter((tc) => tc.input?.trim() && tc.expectedOutput?.trim())
-      .map((tc, idx) => {
-        const typeCode = tc.typeRefCode.trim();
-        const matched = testCaseTypes.find((t) => t.refCode === typeCode);
-        return {
-          ...tc,
-          input: tc.input.trim(),
-          expectedOutput: tc.expectedOutput.trim(),
-          explanation: tc.explanation ? tc.explanation.trim() : '',
-          displayOrder: idx + 1,
-          typeRefGroupCode: matched?.refGroupCode || tc.typeRefGroupCode || 'TESTCASETYPE',
-          typeRefCode: typeCode,
-          typeRefName: matched?.refName || tc.typeRefName || '',
-        };
-      });
+      sanitizedTestCases = testCases
+        .filter((tc) => tc.input?.trim() && tc.expectedOutput?.trim())
+        .map((tc, idx) => {
+          const typeCode = tc.typeRefCode.trim();
+          const matched = testCaseTypes.find((t) => t.refCode === typeCode);
+          return {
+            ...tc,
+            input: tc.input.trim(),
+            expectedOutput: tc.expectedOutput.trim(),
+            explanation: tc.explanation ? tc.explanation.trim() : '',
+            displayOrder: idx + 1,
+            typeRefGroupCode: matched?.refGroupCode || tc.typeRefGroupCode || 'TESTCASETYPE',
+            typeRefCode: typeCode,
+            typeRefName: matched?.refName || tc.typeRefName || '',
+          };
+        });
+    }
 
     const resolvedCompanies = selectedCompanies.map((c) => {
       const match = allCompanies.find((ac) => ac.name.toLowerCase() === c.name.toLowerCase());
@@ -565,21 +637,76 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       };
     });
 
+    const keepExistingHiddenFields = isEditing && !isOwn && initialData?.isOwnProblem === false;
+    const initialAskedDateOnly = initialData?.askedDate ? initialData.askedDate.split('T')[0] : '';
+    const submittedAskedDate = data.askedDate ? data.askedDate.trim() : '';
+    const finalAskedDate = !submittedAskedDate
+      ? null
+      : initialData?.askedDate && submittedAskedDate === initialAskedDateOnly
+      ? initialData.askedDate
+      : submittedAskedDate;
+
     onSubmit({
       ...data,
+      description: isOwn
+        ? (data.description || '').trim()
+        : keepExistingHiddenFields
+        ? initialData?.description || ''
+        : '',
+      constraints: isOwn
+        ? (data.constraints ? data.constraints.trim() : '')
+        : keepExistingHiddenFields
+        ? initialData?.constraints || ''
+        : '',
+      inputFormat: isOwn
+        ? (data.inputFormat ? data.inputFormat.trim() : '')
+        : keepExistingHiddenFields
+        ? initialData?.inputFormat || ''
+        : '',
+      outputFormat: isOwn
+        ? (data.outputFormat ? data.outputFormat.trim() : '')
+        : keepExistingHiddenFields
+        ? initialData?.outputFormat || ''
+        : '',
+      timeLimit: isOwn
+        ? data.timeLimit
+        : keepExistingHiddenFields
+        ? (initialData?.timeLimit ?? initialData?.timeLimitSeconds ?? undefined)
+        : undefined,
+      memoryLimit: isOwn
+        ? data.memoryLimit
+        : keepExistingHiddenFields
+        ? (initialData?.memoryLimit ?? initialData?.memoryLimitMb ?? undefined)
+        : undefined,
       isOwnProblem: isOwn,
       isActive: finalIsActive,
-      askedDate: data.askedDate && data.askedDate.trim() !== '' ? data.askedDate.trim() : null,
-      leetCodeUrl: data.leetCodeUrl ? data.leetCodeUrl.trim() : '',
-      gfgUrl: data.gfgUrl ? data.gfgUrl.trim() : '',
-      hackerRankUrl: data.hackerRankUrl ? data.hackerRankUrl.trim() : '',
-      questionHints: hints
-        .filter((h) => h.hintText.trim() !== '')
-        .map((h, idx) => ({
-          id: h.id ?? null,
-          hintText: h.hintText.trim(),
-          displayOrder: idx + 1,
-        })),
+      askedDate: finalAskedDate,
+      leetCodeUrl: !isOwn
+        ? (data.leetCodeUrl ? data.leetCodeUrl.trim() : '')
+        : isEditing
+        ? (initialData?.leetCodeUrl || '')
+        : '',
+      gfgUrl: !isOwn
+        ? (data.gfgUrl ? data.gfgUrl.trim() : '')
+        : isEditing
+        ? (initialData?.gfgUrl || '')
+        : '',
+      hackerRankUrl: !isOwn
+        ? (data.hackerRankUrl ? data.hackerRankUrl.trim() : '')
+        : isEditing
+        ? (initialData?.hackerRankUrl || '')
+        : '',
+      questionHints: isOwn
+        ? hints
+            .filter((h) => h.hintText.trim() !== '')
+            .map((h, idx) => ({
+              id: h.id ?? null,
+              hintText: h.hintText.trim(),
+              displayOrder: idx + 1,
+            }))
+        : keepExistingHiddenFields
+        ? initialData?.questionHints || []
+        : [],
       testCases: sanitizedTestCases,
       companies: resolvedCompanies,
     });
@@ -596,35 +723,45 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? `Edit Problem #${initialData?.id}` : 'Create New Problem'}
-      subtitle="Configure problem statement, metadata, constraints, hints, and testcase assertions"
+      subtitle={
+        isOwnProblem
+          ? 'Configure native problem statement, limits, hints, and test cases'
+          : 'Configure external problem metadata and platform challenge links'
+      }
       icon={<Code2 className="w-5 h-5" />}
       maxWidth="4xl"
       footer={
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between w-full gap-3">
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setActiveTab('METADATA')}
-              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                activeTab === 'METADATA'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              1. Metadata &amp; Content
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('TESTCASES')}
-              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                activeTab === 'TESTCASES'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              2. Test Cases ({testCases.length})
-            </button>
-          </div>
+          {isOwnProblem ? (
+            <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab('METADATA')}
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+                  activeTab === 'METADATA'
+                    ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                1. Metadata &amp; Content
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('TESTCASES')}
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+                  activeTab === 'TESTCASES'
+                    ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                2. Test Cases ({testCases.length})
+              </button>
+            </div>
+          ) : (
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              External problem: users will see links to the provided platforms instead of a Solve button.
+            </p>
+          )}
 
           <div className="flex items-center justify-end gap-2.5 sm:gap-3">
             <button
@@ -662,6 +799,59 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         />
         {activeTab === 'METADATA' && (
           <div className="space-y-4">
+            {/* Native vs External Problem Selector (First Decision at Top) */}
+            <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl">
+              <div className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                Is this a Connect 2 Code Native Problem? <span className="text-rose-500">*</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Problem type">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isOwnProblem}
+                  onClick={() => {
+                    setValue('isOwnProblem', true, { shouldDirty: true, shouldValidate: false });
+                    clearErrors(['leetCodeUrl', 'gfgUrl', 'hackerRankUrl']);
+                  }}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    isOwnProblem
+                      ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
+                    Yes — Native Problem
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Solve directly on Connect 2 Code with description, limits, hints, and test cases.
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!isOwnProblem}
+                  onClick={() => {
+                    setValue('isOwnProblem', false, { shouldDirty: true, shouldValidate: false });
+                    clearErrors(['description', 'timeLimit', 'memoryLimit']);
+                    setTestCaseErrors({});
+                  }}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    !isOwnProblem
+                      ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
+                    No — External Problem
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Only show external links (LeetCode, GFG, HackerRank) instead of a Solve button.
+                  </div>
+                </button>
+              </div>
+              <input type="checkbox" {...register('isOwnProblem')} className="sr-only" aria-hidden="true" tabIndex={-1} />
+            </div>
+
             {/* Title */}
             <div className="space-y-1.5">
               <label htmlFor="question-title" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -735,82 +925,115 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
               </div>
             </div>
 
-            {/* Description */}
-            <div className="space-y-1.5">
-              <label htmlFor="question-description" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Problem Description <span className="text-rose-500">*</span>
-              </label>
-              <textarea
-                id="question-description"
-                rows={5}
-                {...register('description')}
-                placeholder="Full problem statement with input/output format, examples..."
-                className={`w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border ${
-                  errors.description
-                    ? 'border-rose-500 bg-rose-50/20'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
-                } text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all`}
-              />
-              <FormFieldError error={errors.description?.message} />
-            </div>
+            {/* Native-only fields: Description, Constraints, Limits */}
+            {isOwnProblem && (
+              <>
+                {/* Description */}
+                <div className="space-y-1.5">
+                  <label htmlFor="question-description" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Problem Description <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    id="question-description"
+                    rows={5}
+                    {...register('description')}
+                    placeholder="Full problem statement with input/output format, examples..."
+                    className={`w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border ${
+                      errors.description
+                        ? 'border-rose-500 bg-rose-50/20'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
+                    } text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all`}
+                  />
+                  <FormFieldError error={errors.description?.message} />
+                </div>
 
-            {/* Constraints */}
-            <div className="space-y-1.5">
-              <label htmlFor="question-constraints" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Constraints (e.g. 1 &lt;= N &lt;= 10^5)
-              </label>
-              <textarea
-                id="question-constraints"
-                rows={2}
-                {...register('constraints')}
-                placeholder="1 <= nums.length <= 10^4&#10;-10^9 <= nums[i] <= 10^9"
-                className="w-full px-3.5 py-2.5 text-xs font-mono font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all"
-              />
-            </div>
+                {/* Constraints */}
+                <div className="space-y-1.5">
+                  <label htmlFor="question-constraints" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Constraints (e.g. 1 &lt;= N &lt;= 10^5)
+                  </label>
+                  <textarea
+                    id="question-constraints"
+                    rows={2}
+                    {...register('constraints')}
+                    placeholder="1 <= nums.length <= 10^4&#10;-10^9 <= nums[i] <= 10^9"
+                    className="w-full px-3.5 py-2.5 text-xs font-mono font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all"
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="question-time-limit" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Time Limit <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="question-time-limit"
-                  type="number"
-                  min="0"
-                  step="any"
-                  inputMode="decimal"
-                  {...register('timeLimit')}
-                  placeholder="Enter API limit value"
-                  className={`w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border ${
-                    errors.timeLimit
-                      ? 'border-rose-500 bg-rose-50/20'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
-                  } text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all`}
-                />
-                <FormFieldError error={errors.timeLimit?.message} />
-              </div>
+                {/* Input & Output Format */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="question-input-format" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Input Format
+                    </label>
+                    <textarea
+                      id="question-input-format"
+                      rows={2}
+                      {...register('inputFormat')}
+                      placeholder="Describe standard input format..."
+                      className="w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="question-output-format" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Output Format
+                    </label>
+                    <textarea
+                      id="question-output-format"
+                      rows={2}
+                      {...register('outputFormat')}
+                      placeholder="Describe expected output format..."
+                      className="w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all"
+                    />
+                  </div>
+                </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="question-memory-limit" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Memory Limit <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="question-memory-limit"
-                  type="number"
-                  min="0"
-                  step="any"
-                  inputMode="decimal"
-                  {...register('memoryLimit')}
-                  placeholder="Enter API limit value"
-                  className={`w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border ${
-                    errors.memoryLimit
-                      ? 'border-rose-500 bg-rose-50/20'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
-                  } text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all`}
-                />
-                <FormFieldError error={errors.memoryLimit?.message} />
-              </div>
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="question-time-limit" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Time Limit (seconds) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="question-time-limit"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputMode="decimal"
+                      {...register('timeLimit')}
+                      placeholder="Enter API limit value"
+                      className={`w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border ${
+                        errors.timeLimit
+                          ? 'border-rose-500 bg-rose-50/20'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
+                      } text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all`}
+                    />
+                    <FormFieldError error={errors.timeLimit?.message} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="question-memory-limit" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Memory Limit (MB) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="question-memory-limit"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputMode="decimal"
+                      {...register('memoryLimit')}
+                      placeholder="Enter API limit value"
+                      className={`w-full px-3.5 py-2.5 text-xs font-medium rounded-xl border ${
+                        errors.memoryLimit
+                          ? 'border-rose-500 bg-rose-50/20'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
+                      } text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all`}
+                    />
+                    <FormFieldError error={errors.memoryLimit?.message} />
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Company Tagging */}
             <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl">
@@ -858,113 +1081,111 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
               )}
             </div>
 
-            {/* Hints Section */}
-            <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl">
-              <div className="flex items-center justify-between">
-                <div className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Problem Hints ({hints.length})
-                </div>
-                <button
-                  type="button"
-                  onClick={handleAddHint}
-                  className="px-2.5 py-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Add Hint</span>
-                </button>
-              </div>
-
-              {hints.map((hint, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <label htmlFor={`question-hint-${idx}`} className="text-xs font-mono font-bold text-slate-400 w-12 shrink-0">
-                    #{idx + 1}
-                  </label>
-                  <input
-                    id={`question-hint-${idx}`}
-                    type="text"
-                    value={hint.hintText}
-                    onChange={(e) => handleHintChange(idx, e.target.value)}
-                    placeholder="Enter progressive hint guidance..."
-                    className="flex-1 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  />
+            {/* Hints Section (Native Problems only) */}
+            {isOwnProblem && (
+              <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl">
+                <div className="flex items-center justify-between">
+                  <div className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Problem Hints ({hints.length})
+                  </div>
                   <button
                     type="button"
-                    aria-label={`Remove hint ${idx + 1}`}
-                    onClick={() => handleRemoveHint(idx)}
-                    className="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                    onClick={handleAddHint}
+                    className="px-2.5 py-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Plus className="w-3 h-3" />
+                    <span>Add Hint</span>
                   </button>
                 </div>
-              ))}
-            </div>
 
-            {/* External Challenge & Platform URLs */}
-            <div className="space-y-3 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                <span>External Challenge &amp; Platform URLs (Optional)</span>
+                {hints.map((hint, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <label htmlFor={`question-hint-${idx}`} className="text-xs font-mono font-bold text-slate-400 w-12 shrink-0">
+                      #{idx + 1}
+                    </label>
+                    <input
+                      id={`question-hint-${idx}`}
+                      type="text"
+                      value={hint.hintText}
+                      onChange={(e) => handleHintChange(idx, e.target.value)}
+                      placeholder="Enter progressive hint guidance..."
+                      className="flex-1 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove hint ${idx + 1}`}
+                      onClick={() => handleRemoveHint(idx)}
+                      className="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
-              <p className="text-[11px] text-slate-400">
-                Link this problem to corresponding problem statements on external coding platforms.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="question-leetcode-url" className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                    LeetCode URL
-                  </label>
-                  <input
-                    id="question-leetcode-url"
-                    type="url"
-                    {...register('leetCodeUrl')}
-                    placeholder="https://leetcode.com/problems/..."
-                    className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  />
-                  <FormFieldError error={errors.leetCodeUrl?.message} />
-                </div>
+            )}
 
-                <div className="space-y-1">
-                  <label htmlFor="question-gfg-url" className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                    GeeksforGeeks URL
-                  </label>
-                  <input
-                    id="question-gfg-url"
-                    type="url"
-                    {...register('gfgUrl')}
-                    placeholder="https://www.geeksforgeeks.org/..."
-                    className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  />
-                  <FormFieldError error={errors.gfgUrl?.message} />
+            {/* External Challenge & Platform URLs (External Problems only) */}
+            {!isOwnProblem && (
+              <div className="space-y-3 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <span>
+                    External Challenge &amp; Platform URLs{' '}
+                    <span className="text-rose-500">* (Provide at least one)</span>
+                  </span>
                 </div>
+                <p className="text-[11px] text-slate-400">
+                  Whichever platform links you provide here will be displayed to users instead of a Solve button.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label htmlFor="question-leetcode-url" className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                      LeetCode URL
+                    </label>
+                    <input
+                      id="question-leetcode-url"
+                      type="url"
+                      {...register('leetCodeUrl')}
+                      placeholder="https://leetcode.com/problems/..."
+                      className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    />
+                    <FormFieldError error={errors.leetCodeUrl?.message} />
+                  </div>
 
-                <div className="space-y-1">
-                  <label htmlFor="question-hackerrank-url" className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                    HackerRank URL
-                  </label>
-                  <input
-                    id="question-hackerrank-url"
-                    type="url"
-                    {...register('hackerRankUrl')}
-                    placeholder="https://www.hackerrank.com/challenges/..."
-                    className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  />
-                  <FormFieldError error={errors.hackerRankUrl?.message} />
+                  <div className="space-y-1">
+                    <label htmlFor="question-gfg-url" className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                      GeeksforGeeks URL
+                    </label>
+                    <input
+                      id="question-gfg-url"
+                      type="url"
+                      {...register('gfgUrl')}
+                      placeholder="https://www.geeksforgeeks.org/..."
+                      className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    />
+                    <FormFieldError error={errors.gfgUrl?.message} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="question-hackerrank-url" className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                      HackerRank URL
+                    </label>
+                    <input
+                      id="question-hackerrank-url"
+                      type="url"
+                      {...register('hackerRankUrl')}
+                      placeholder="https://www.hackerrank.com/challenges/..."
+                      className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    />
+                    <FormFieldError error={errors.hackerRankUrl?.message} />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Configuration Toggles & Interview Date */}
+            {/* Status & Interview Date */}
             <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    {...register('isOwnProblem')}
-                    className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
-                  />
-                  <span>Internal Native Problem</span>
-                </label>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
@@ -991,7 +1212,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
           </div>
         )}
 
-        {activeTab === 'TESTCASES' && (
+        {isOwnProblem && activeTab === 'TESTCASES' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
               <div>

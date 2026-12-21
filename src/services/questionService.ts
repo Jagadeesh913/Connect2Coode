@@ -97,6 +97,32 @@ export const questionService = {
       numericId
     );
 
+    const detail = response.data;
+    const resolvedTimeLimit =
+      typeof detail.timeLimit === 'number' && Number.isFinite(detail.timeLimit)
+        ? detail.timeLimit
+        : typeof detail.timeLimitSeconds === 'number' && Number.isFinite(detail.timeLimitSeconds)
+        ? detail.timeLimitSeconds
+        : undefined;
+    const resolvedMemoryLimit =
+      typeof detail.memoryLimit === 'number' && Number.isFinite(detail.memoryLimit)
+        ? detail.memoryLimit
+        : typeof detail.memoryLimitMb === 'number' && Number.isFinite(detail.memoryLimitMb)
+        ? detail.memoryLimitMb
+        : undefined;
+
+    response.data = {
+      ...detail,
+      timeLimit: resolvedTimeLimit,
+      memoryLimit: resolvedMemoryLimit,
+      timeLimitSeconds:
+        detail.timeLimitSeconds !== undefined ? detail.timeLimitSeconds : resolvedTimeLimit ?? null,
+      memoryLimitMb:
+        detail.memoryLimitMb !== undefined ? detail.memoryLimitMb : resolvedMemoryLimit ?? null,
+      inputFormat: detail.inputFormat ?? null,
+      outputFormat: detail.outputFormat ?? null,
+    };
+
     return response;
   },
 

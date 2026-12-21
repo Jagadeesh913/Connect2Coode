@@ -217,13 +217,18 @@ export const AdminQuestions: React.FC = () => {
       const res = await adminQuestionService.getQuestionById(qId, controller.signal);
       if (requestId !== detailRequestId.current) return;
       const detailedData = res.data;
-      const cases = (detailedData.testCases && detailedData.testCases.length > 0)
+      const isExternal = detailedData.isOwnProblem === false;
+      const cases = isExternal
+        ? []
+        : (detailedData.testCases && detailedData.testCases.length > 0)
         ? detailedData.testCases
         : extractTestCasesFromProblem(detailedData);
       setSelectedQuestion({
         ...detailedData,
         testCases: cases,
-        constraints: detailedData.constraints || extractConstraintsFromDescription(detailedData.description),
+        constraints: isExternal
+          ? (detailedData.constraints || '')
+          : (detailedData.constraints || extractConstraintsFromDescription(detailedData.description)),
       });
     } catch (err: unknown) {
       if (controller.signal.aborted || requestId !== detailRequestId.current) return;
@@ -245,13 +250,18 @@ export const AdminQuestions: React.FC = () => {
       const response = await adminQuestionService.getQuestionById(question.id, controller.signal);
       if (requestId !== detailRequestId.current) return;
       const detail = response.data;
-      const cases = (detail.testCases && detail.testCases.length > 0)
+      const isExternal = detail.isOwnProblem === false;
+      const cases = isExternal
+        ? []
+        : (detail.testCases && detail.testCases.length > 0)
         ? detail.testCases
         : extractTestCasesFromProblem(detail);
       setSelectedQuestion({
         ...detail,
         testCases: cases,
-        constraints: detail.constraints || extractConstraintsFromDescription(detail.description),
+        constraints: isExternal
+          ? (detail.constraints || '')
+          : (detail.constraints || extractConstraintsFromDescription(detail.description)),
       });
       setIsFormOpen(true);
     } catch (err: unknown) {
@@ -373,7 +383,7 @@ export const AdminQuestions: React.FC = () => {
           [...existingIds].some((id) => !selectedIds.has(id)) ||
           [...existingNames].some((name) => !selectedNames.has(name));
 
-        const newOnly = resolvedCompanies.filter(
+        const addsNewAssociation = resolvedCompanies.some(
           (c) =>
             typeof c.id === 'number' &&
             c.id > 0 &&
@@ -381,18 +391,38 @@ export const AdminQuestions: React.FC = () => {
             !existingNames.has(c.name.toLowerCase())
         );
 
-        companiesToSubmit = removesExistingAssociation
+        // questionService.saveOrUpdate clears existing company links before re-saving
+        // whenever payload.companies is non-empty. Send the FULL selected company list
+        // when any association is added or removed; omit when unchanged so existing links
+        // are never wiped.
+        const companiesChanged = removesExistingAssociation || addsNewAssociation;
+        companiesToSubmit = companiesChanged
           ? resolvedCompanies.filter((c) => typeof c.id === 'number' && c.id > 0)
-          : newOnly.length > 0 ? newOnly : undefined;
+          : undefined;
       }
 
+      const resolvedTimeLimit = formData.timeLimit;
+      const resolvedMemoryLimit = formData.memoryLimit;
+      const resolvedInputFormat =
+        formData.inputFormat && formData.inputFormat.trim() !== ''
+          ? formData.inputFormat.trim()
+          : null;
+      const resolvedOutputFormat =
+        formData.outputFormat && formData.outputFormat.trim() !== ''
+          ? formData.outputFormat.trim()
+          : null;
+
       const questionPayload: QuestionPayload = {
-        id: questionId,
+        id: questionId ?? undefined,
         title: formData.title.trim(),
-        description: formData.description.trim(),
+        description: (formData.description || '').trim(),
         constraints: formData.constraints ? formData.constraints.trim() : '',
-        timeLimit: formData.timeLimit,
-        memoryLimit: formData.memoryLimit,
+        inputFormat: resolvedInputFormat,
+        outputFormat: resolvedOutputFormat,
+        timeLimit: resolvedTimeLimit,
+        memoryLimit: resolvedMemoryLimit,
+        timeLimitSeconds: resolvedTimeLimit ?? null,
+        memoryLimitMb: resolvedMemoryLimit ?? null,
         difficultyRefGroupCode: formData.difficultyRefGroupCode || 'DIFF',
         difficultyRefCode: formData.difficultyRefCode,
         difficultyRefName: formData.difficultyRefName,
@@ -428,8 +458,13 @@ export const AdminQuestions: React.FC = () => {
         testCases: formData.testCases || [],
       });
 
-      // Attach test cases if provided
-      if (targetQuestionId && Array.isArray(formData.testCases) && formData.testCases.length > 0) {
+      // Attach test cases only for native problems
+      if (
+        formData.isOwnProblem === true &&
+        targetQuestionId &&
+        Array.isArray(formData.testCases) &&
+        formData.testCases.length > 0
+      ) {
         const invalidIndex = formData.testCases.findIndex((tc) => !tc.typeRefCode || !tc.typeRefCode.trim());
         if (invalidIndex !== -1) {
           toast.error(`Test case #${invalidIndex + 1} is missing a required test-case type. Please select a valid type.`);
@@ -499,6 +534,10 @@ export const AdminQuestions: React.FC = () => {
         qpfRefCode: question.questionPlatform?.refCode,
         qpfRefName: question.questionPlatform?.refName,
         platformLogoUrl: question.questionPlatform?.logoUrl,
+        isOwnProblem: question.isOwnProblem,
+        leetCodeUrl: question.leetCodeUrl,
+        gfgUrl: question.gfgUrl,
+        hackerRankUrl: question.hackerRankUrl,
         source: question,
       })),
     [questions]
@@ -506,6 +545,7 @@ export const AdminQuestions: React.FC = () => {
 
   const renderAdminActions = (row: CodingQuestionListItem & { source: QuestionListItem }) => {
     const question = row.source;
+    const isNative = question.isOwnProblem !== false;
     return (
       <div className="flex min-w-[132px] items-center justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
         <button
@@ -527,32 +567,36 @@ export const AdminQuestions: React.FC = () => {
         >
           {editingQuestionId === question.id ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Edit3 className="w-3.5 h-3.5" />}
         </button>
-        <button
-          type="button"
-          onClick={() => void handleManageTestCases(question)}
-          disabled={editingQuestionId !== null || loadingTestCasesId !== null}
-          aria-label={loadingTestCasesId === question.id ? `Loading test cases for question ${question.id}` : `Manage test cases for question ${question.id}`}
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:border-emerald-400 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-          title="Manage Test Cases"
-        >
-          {loadingTestCasesId === question.id ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5" />}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTargetQuestionForTestCode({
-              id: question.id,
-              title: question.title,
-              difficultyRefName: question.difficultyName,
-            });
-            setIsTestCodeOpen(true);
-          }}
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-purple-600 hover:border-purple-400 transition-colors shadow-2xs cursor-pointer"
-          title="Run Code Sandbox"
-          aria-label={`Run question ${question.id} in code sandbox`}
-        >
-          <Terminal className="w-3.5 h-3.5" />
-        </button>
+        {isNative && (
+          <>
+            <button
+              type="button"
+              onClick={() => void handleManageTestCases(question)}
+              disabled={editingQuestionId !== null || loadingTestCasesId !== null}
+              aria-label={loadingTestCasesId === question.id ? `Loading test cases for question ${question.id}` : `Manage test cases for question ${question.id}`}
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:border-emerald-400 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+              title="Manage Test Cases"
+            >
+              {loadingTestCasesId === question.id ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTargetQuestionForTestCode({
+                  id: question.id,
+                  title: question.title,
+                  difficultyRefName: question.difficultyName,
+                });
+                setIsTestCodeOpen(true);
+              }}
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-purple-600 hover:border-purple-400 transition-colors shadow-2xs cursor-pointer"
+              title="Run Code Sandbox"
+              aria-label={`Run question ${question.id} in code sandbox`}
+            >
+              <Terminal className="w-3.5 h-3.5" />
+            </button>
+          </>
+        )}
       </div>
     );
   };
@@ -721,6 +765,11 @@ export const AdminQuestions: React.FC = () => {
               >
                 {row.title}
               </button>
+              {row.source.isOwnProblem === false && (
+                <span className="ml-2 inline-flex rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  External
+                </span>
+              )}
               {row.source.isActive === false && (
                 <span className="ml-2 inline-flex rounded-md border border-rose-300 bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
                   Inactive

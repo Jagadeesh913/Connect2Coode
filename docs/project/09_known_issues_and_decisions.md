@@ -99,6 +99,38 @@
 
 ## 2. Key Architectural Decisions & Rationale
 
+### Native vs. External Problem Handling (`isOwnProblem`)
+- **Decision (2026-12-21)**: `QuestionFormModal` asks "Is this a Connect 2 Code Native Problem?" (`isOwnProblem`) at the top of the form before title and metadata.
+  - **Native problems (`isOwnProblem: true`)** show and require description, time limit, memory limit, constraints, hints, and the test cases tab.
+  - **External problems (`isOwnProblem: false`)** hide native-only fields (description, constraints, time/memory limits, hints, and test cases tab), require at least one valid external platform URL (LeetCode, GeeksforGeeks, or HackerRank), and display only the provided platform links instead of a Solve button in [`CodingQuestionTable.tsx`](../../src/features/problems/components/CodingQuestionTable.tsx), [`RoadmapDetails.tsx`](../../src/features/roadmaps/pages/RoadmapDetails.tsx), and direct [`ProblemDetails.tsx`](../../src/features/problems/pages/ProblemDetails.tsx) visits.
+  - **Shared Helper**: [`src/features/problems/utils/externalProblemLinks.ts`](../../src/features/problems/utils/externalProblemLinks.ts) centralizes `getExternalProblemLinks` and `isExternalProblem` using `getSafeExternalUrl`.
+  - **Delete Boundary**: No `DELETE /question/{id}` endpoint exists in `API_ENDPOINTS.QUESTION`. Questions are soft-disabled via `isActive: false` in the admin question form; DSA sheet question links can be unlinked via `ADMIN_QUESTION_DELETE`.
+  - **Question Edit Data-Loss & Limit Field Fixes (2026-12-21)**:
+    - Mapped `timeLimitSeconds`, `memoryLimitMb`, `inputFormat`, and `outputFormat` from `GET /api/v1/question/{id}` through `questionService.getById`, `problemMapper`, `QuestionFormModal`, `QuestionDetailsModal`, and `AdminQuestions`.
+    - Fixed a critical bug in `AdminQuestions.tsx` where adding a new company during edit sent only `newOnly`, which combined with `questionService.saveOrUpdate`'s pre-clear (`companies: []`) wiped all previously linked companies. It now sends the full selected company list whenever associations change (add or remove) and omits `companies` when unchanged.
+    - Fixed `QuestionFormModal.tsx` crashing/failing to match when `questionPlatform` is returned as a summary object instead of a string.
+    - Stopped `extractTestCasesFromProblem` from fabricating numeric `id` values on markdown/example-extracted test cases.
+    - Preserved original `askedDate` timestamp and existing hidden fields on already-external problems when untouched during edit (including not clobbering preserved `timeLimit`/`memoryLimit` in `AdminQuestions.tsx`).
+    - Fixed `invalidateProblemCache` in `problemSlice.ts` to also clear `detailCache`, `activeDetailKey`, and `selectedProblem` so edited questions are not served stale for 5 minutes.
+    - Mapped `isActive`, `askedDate`, `timeLimit`, `memoryLimit`, `timeLimitSeconds`, `memoryLimitMb`, `inputFormat`, and `outputFormat` in `problemMapper.ts` and displayed limits/formats on the user `ProblemDetails.tsx` page.
+    - Fixed late reference resolution in `QuestionFormModal.tsx` to match by numeric `difficultyId`, `topicId`, and `questionPlatform.id` as well as code/name.
+    - Fixed error-map re-indexing when removing test cases in both `QuestionFormModal.tsx` and `TestCaseModal.tsx`, and cleared stale test-case errors on modal close.
+    - Stopped running `extractTestCasesFromProblem` / `extractConstraintsFromDescription` for external problems in `AdminQuestions.tsx` and `QuestionFormModal.tsx`.
+
+### AdminModal Focus-Stealing Fix & MCQ CRUD Audit (2026-12-21)
+- **Root Cause**: `AdminModal.tsx` included `onClose` in its `useEffect(..., [isOpen, onClose])` dependency array. Every parent re-render (e.g. every keystroke in `AdminMcqs` or any modal passing an inline arrow `onClose`) tore down and re-ran the effect, rescheduling `closeButtonRef.current?.focus()` and bouncing focus back to the Close button.
+- **Fix**: Stored `onClose` in `onCloseRef` and changed the dependency array to `[isOpen]` (matching `useAccessibleDialog.ts` and `ConfirmDialog.tsx`), fixing all 16 `AdminModal` consumers across the admin console.
+- **MCQ Edit Bugs Fixed**:
+  - Stopped `AdminMcqs.tsx` from wiping `formTopicRefCode` while `subjectTopics` is still loading (`length === 0`).
+  - Preserved `editingMcq.isActive ?? true` instead of hardcoding `isActive: true` on edit.
+  - Preserved `editingMcq.companyName` when the company ID matches an existing record absent from the current dropdown list.
+  - Replaced direct state mutation in `formOptions` text input `onChange` with immutable `.map(...)`.
+- **MCQ Multi-Company Boundary**: `POST /admin/mcq` and `GET /mcq/{id}` only accept/return singular `companyId` and `companyName` (only the query filter `POST /mcq` accepts `companies: number[]`). No unsupported `companies[]` array was invented in `POST /admin/mcq`; multi-company tagging on MCQs requires a backend DTO/schema change first.
+
+### Platform & Company Text Pills in Question Views (2026-12-21)
+- **Decision**: Replaced logo-based `CompanyCircleBadge` / `PlatformCircleBadge` displays in [`CodingQuestionTable.tsx`](../../src/features/problems/components/CodingQuestionTable.tsx) (shared by `/practice`, `/companies/:slug`, `/dsa-sheet`, `/admin/questions`, and `CompanyDetailsModal`) and [`ProblemDetails.tsx`](../../src/features/problems/pages/ProblemDetails.tsx) with compact, accessible text pills (`PlatformTextBadge` and `CompanyTextBadges` with `+N` overflow count and full `title` tooltips).
+- **Skill Boundary**: The requested `astryx` skill is not installed locally or available in the marketplace; the redesign follows Connect2Code's existing Tailwind v4 design tokens.
+
 ### Decision 0: Learning Sheet API as the DSA Sheet Product Boundary
 - **Context**: The backend exposes a generic `learningSheet` name, but the supplied product scope is DSA preparation only. The 2026-11-08 learning-sheet architecture supplies list/detail/section/question reads and explicitly says not to assume a nested-section GET endpoint. The section-question response may still return `sectionId: null`, even though the request path identifies ownership. No sheet-delete contract was supplied.
 - **Decision**: Present the feature exclusively as **DSA Sheet** while preserving backend endpoint names. Treat the outer question-link `id` as the association deletion ID and navigate with nested `question.id`. Admin authoring sends `id: null` for creates and the existing ID for updates. Nested visual rows are derived only if the documented sections response returns them; no unprovided child-section API is called.

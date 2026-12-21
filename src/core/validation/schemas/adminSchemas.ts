@@ -60,34 +60,87 @@ export type AdminCompanyFormData = z.infer<typeof adminCompanySchema>;
 
 /**
  * Admin DSA Question Form Schema
+ * Native problems (`isOwnProblem: true`) require description, timeLimit, and memoryLimit.
+ * External problems (`isOwnProblem: false`) skip native-only fields and require at least one external URL.
  */
-export const adminQuestionSchema = z.object({
-  id: z.number().nullable().optional(),
-  title: requiredTextRule('Title', 3),
-  description: requiredTextRule('Description', 10),
-  constraints: z.string().trim().optional(),
-  timeLimit: z.coerce
-    .number({ error: 'Time limit must be a number.' })
-    .positive('Time limit must be greater than 0.'),
-  memoryLimit: z.coerce
-    .number({ error: 'Memory limit must be a number.' })
-    .positive('Memory limit must be greater than 0.'),
-  difficultyRefGroupCode: z.string().default('DIFF'),
-  difficultyRefCode: z.string().min(1, 'Difficulty is required.'),
-  difficultyRefName: z.string().min(1, 'Difficulty name is required.'),
-  topicRefGroupCode: z.string().default('TOPIC'),
-  topicRefCode: z.string().min(1, 'Category / Topic is required.'),
-  topicRefName: z.string().min(1, 'Topic name is required.'),
-  qpfRefGroupCode: z.string().default('QPF'),
-  qpfRefCode: z.string().min(1, 'Platform is required.'),
-  qpfRefName: z.string().min(1, 'Platform name is required.'),
-  leetCodeUrl: optionalUrlRule('LeetCode URL'),
-  gfgUrl: optionalUrlRule('GeeksforGeeks URL'),
-  hackerRankUrl: optionalUrlRule('HackerRank URL'),
-  isOwnProblem: z.boolean().default(true),
-  isActive: z.boolean().default(true),
-  askedDate: z.string().nullable().optional(),
-});
+const optionalPositiveLimit = (label: string) =>
+  z.preprocess(
+    (value) => {
+      if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+        return undefined;
+      }
+      return value;
+    },
+    z.coerce
+      .number({ error: `${label} must be a number.` })
+      .positive(`${label} must be greater than 0.`)
+      .optional()
+  );
+
+export const adminQuestionSchema = z
+  .object({
+    id: z.number().nullable().optional(),
+    title: requiredTextRule('Title', 3),
+    description: z.string().trim().optional(),
+    constraints: z.string().trim().optional(),
+    inputFormat: z.string().trim().optional(),
+    outputFormat: z.string().trim().optional(),
+    timeLimit: optionalPositiveLimit('Time limit'),
+    memoryLimit: optionalPositiveLimit('Memory limit'),
+    difficultyRefGroupCode: z.string().default('DIFF'),
+    difficultyRefCode: z.string().min(1, 'Difficulty is required.'),
+    difficultyRefName: z.string().min(1, 'Difficulty name is required.'),
+    topicRefGroupCode: z.string().default('TOPIC'),
+    topicRefCode: z.string().min(1, 'Category / Topic is required.'),
+    topicRefName: z.string().min(1, 'Topic name is required.'),
+    qpfRefGroupCode: z.string().default('QPF'),
+    qpfRefCode: z.string().min(1, 'Platform is required.'),
+    qpfRefName: z.string().min(1, 'Platform name is required.'),
+    leetCodeUrl: optionalUrlRule('LeetCode URL'),
+    gfgUrl: optionalUrlRule('GeeksforGeeks URL'),
+    hackerRankUrl: optionalUrlRule('HackerRank URL'),
+    isOwnProblem: z.boolean().default(true),
+    isActive: z.boolean().default(true),
+    askedDate: z.string().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.isOwnProblem) {
+      const description = (data.description || '').trim();
+      if (description.length < 10) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['description'],
+          message: description.length === 0 ? 'Enter description.' : 'Description must be at least 10 characters.',
+        });
+      }
+      if (data.timeLimit === undefined || !Number.isFinite(data.timeLimit) || data.timeLimit <= 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['timeLimit'],
+          message: 'Time limit must be greater than 0.',
+        });
+      }
+      if (data.memoryLimit === undefined || !Number.isFinite(data.memoryLimit) || data.memoryLimit <= 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['memoryLimit'],
+          message: 'Memory limit must be greater than 0.',
+        });
+      }
+    } else {
+      const hasAnyExternalLink = Boolean(
+        data.leetCodeUrl?.trim() || data.gfgUrl?.trim() || data.hackerRankUrl?.trim()
+      );
+      if (!hasAnyExternalLink) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['leetCodeUrl'],
+          message:
+            'Provide at least one external platform link (LeetCode, GeeksforGeeks, or HackerRank).',
+        });
+      }
+    }
+  });
 
 export type AdminQuestionFormData = z.infer<typeof adminQuestionSchema>;
 

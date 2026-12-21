@@ -64,7 +64,8 @@ describe('Admin question UI contracts', () => {
     assert.match(source, /setSelectedCompanies\(\(current\) => current\.filter/);
     const saveSource = fs.readFileSync('src/features/admin/pages/AdminQuestions.tsx', 'utf8');
     assert.doesNotMatch(saveSource, /Removing a company is not supported/);
-    assert.match(saveSource, /companiesToSubmit = removesExistingAssociation\s*\? resolvedCompanies\.filter/);
+    assert.match(saveSource, /const companiesChanged = removesExistingAssociation \|\| addsNewAssociation;/);
+    assert.match(saveSource, /companiesToSubmit = companiesChanged\s*\? resolvedCompanies\.filter/);
   });
 
   it('isolates runtime code drafts by question and language', () => {
@@ -95,13 +96,77 @@ describe('Admin question UI contracts', () => {
 
     assert.match(formSource, /register\('timeLimit'\)/);
     assert.match(formSource, /register\('memoryLimit'\)/);
-    assert.match(pageSource, /timeLimit: formData\.timeLimit/);
-    assert.match(pageSource, /memoryLimit: formData\.memoryLimit/);
+    assert.match(pageSource, /timeLimit: resolvedTimeLimit/);
+    assert.match(pageSource, /memoryLimit: resolvedMemoryLimit/);
+    assert.match(pageSource, /timeLimitSeconds: resolvedTimeLimit \?\? null/);
+    assert.match(pageSource, /memoryLimitMb: resolvedMemoryLimit \?\? null/);
     assert.match(runnerSource, /Time: \{result\.executionTime\}/);
     assert.match(runnerSource, /Memory: \{result\.memoryUsage\}/);
     assert.match(runnerSource, /Time: <strong>\{tc\.executionTime\}<\/strong>/);
     assert.match(runnerSource, /Memory: <strong>\{tc\.memoryUsage\}<\/strong>/);
     assert.match(dashboardRunnerSource, /Time: <strong>\{tc\.executionTime\}<\/strong>/);
     assert.match(dashboardRunnerSource, /Memory: <strong>\{tc\.memoryUsage\}<\/strong>/);
+  });
+
+  it('clears detail cache on invalidation and displays limits and formats to users', () => {
+    const sliceSource = fs.readFileSync('src/features/problems/redux/problemSlice.ts', 'utf8');
+    const mapperSource = fs.readFileSync('src/core/mappers/problemMapper.ts', 'utf8');
+    const detailSource = fs.readFileSync('src/features/problems/pages/ProblemDetails.tsx', 'utf8');
+
+    assert.match(sliceSource, /state\.detailCache = \{\};/);
+    assert.match(sliceSource, /state\.selectedProblem = null;/);
+    assert.match(mapperSource, /isActive:/);
+    assert.match(mapperSource, /timeLimitSeconds:/);
+    assert.match(mapperSource, /memoryLimitMb:/);
+    assert.match(detailSource, /problem\.timeLimitSeconds \?\? problem\.timeLimit/);
+    assert.match(detailSource, /problem\.memoryLimitMb \?\? problem\.memoryLimit/);
+    assert.match(detailSource, /problem\.inputFormat/);
+    assert.match(detailSource, /problem\.outputFormat/);
+  });
+
+  it('asks native vs external at the top and hides native-only fields for external problems', () => {
+    const formSource = fs.readFileSync(
+      'src/features/admin/components/questions/QuestionFormModal.tsx',
+      'utf8'
+    );
+    const nativeSelectorIndex = formSource.indexOf('Is this a Connect 2 Code Native Problem?');
+    const titleIndex = formSource.indexOf('id="question-title"');
+    const descriptionIndex = formSource.indexOf('id="question-description"');
+    const testCasesTabIndex = formSource.indexOf('2. Test Cases');
+
+    assert.ok(nativeSelectorIndex > -1, 'native vs external selector must exist');
+    assert.ok(nativeSelectorIndex < titleIndex, 'native vs external selector must appear before title');
+    assert.ok(descriptionIndex > nativeSelectorIndex, 'description must appear after selector');
+    assert.ok(testCasesTabIndex > -1, 'test cases tab must remain available for native problems');
+    assert.match(formSource, /\{isOwnProblem \? \(/);
+    assert.match(formSource, /\{!isOwnProblem && \(/);
+    assert.match(formSource, /clearErrors\(\['leetCodeUrl', 'gfgUrl', 'hackerRankUrl'\]\)/);
+    assert.match(formSource, /clearErrors\(\['description', 'timeLimit', 'memoryLimit'\]\)/);
+    assert.match(formSource, /\{isOwnProblem && activeTab === 'TESTCASES' && \(/);
+    assert.match(formSource, /description: isOwn\s*\?\s*\(data\.description \|\| ''\)\.trim\(\)/);
+    assert.match(formSource, /register\('inputFormat'\)/);
+    assert.match(formSource, /register\('outputFormat'\)/);
+    assert.match(formSource, /initialData\.timeLimitSeconds/);
+    assert.match(formSource, /initialData\.memoryLimitMb/);
+  });
+
+  it('renders available external platform links instead of Solve for external problems', () => {
+    const tableSource = fs.readFileSync(
+      'src/features/problems/components/CodingQuestionTable.tsx',
+      'utf8'
+    );
+    const roadmapSource = fs.readFileSync(
+      'src/features/roadmaps/pages/RoadmapDetails.tsx',
+      'utf8'
+    );
+    const detailSource = fs.readFileSync(
+      'src/features/problems/pages/ProblemDetails.tsx',
+      'utf8'
+    );
+
+    assert.match(tableSource, /getExternalProblemLinks\(question\)/);
+    assert.match(roadmapSource, /getExternalProblemLinks\(p\)/);
+    assert.doesNotMatch(roadmapSource, /Temporarily Commented Out/);
+    assert.match(detailSource, /isExternalProblem\(problem\)/);
   });
 });

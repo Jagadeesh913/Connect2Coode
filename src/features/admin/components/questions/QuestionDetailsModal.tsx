@@ -92,7 +92,7 @@ export const QuestionDetailsModal: React.FC<QuestionDetailsModalProps> = ({
       maxWidth="2xl"
       footer={
         <div className="flex items-center justify-between w-full">
-          {question && onOpenTestCode && (
+          {question && question.isOwnProblem !== false && onOpenTestCode && (
             <button
               onClick={() => {
                 onClose();
@@ -179,77 +179,85 @@ export const QuestionDetailsModal: React.FC<QuestionDetailsModalProps> = ({
               </span>
             )}
 
-            {question.timeLimit !== undefined && (
+            {question.isOwnProblem !== false && (question.timeLimitSeconds ?? question.timeLimit) !== undefined && (question.timeLimitSeconds ?? question.timeLimit) !== null && (
               <AdminBadge variant="neutral" size="sm">
-                Time Limit: {question.timeLimit}
+                Time Limit: {question.timeLimitSeconds ?? question.timeLimit}s
               </AdminBadge>
             )}
 
-            {question.memoryLimit !== undefined && (
+            {question.isOwnProblem !== false && (question.memoryLimitMb ?? question.memoryLimit) !== undefined && (question.memoryLimitMb ?? question.memoryLimit) !== null && (
               <AdminBadge variant="neutral" size="sm">
-                Memory Limit: {question.memoryLimit}
+                Memory Limit: {question.memoryLimitMb ?? question.memoryLimit} MB
               </AdminBadge>
             )}
           </div>
 
           {/* External Reference / Challenge Links */}
-          {(safeLeetCodeUrl || safeGfgUrl || safeHackerRankUrl) && (
+          {(question.isOwnProblem === false || safeLeetCodeUrl || safeGfgUrl || safeHackerRankUrl) && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <Globe className="w-3.5 h-3.5 text-blue-600" />
                 <span>External Challenge Links</span>
               </div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                {safeLeetCodeUrl && (
-                  <a
-                    href={safeLeetCodeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-semibold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors"
-                  >
-                    <span>LeetCode</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-                {safeGfgUrl && (
-                  <a
-                    href={safeGfgUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
-                  >
-                    <span>GeeksforGeeks</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-                {safeHackerRankUrl && (
-                  <a
-                    href={safeHackerRankUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 font-semibold text-xs hover:bg-green-100 dark:hover:bg-green-900/60 transition-colors"
-                  >
-                    <span>HackerRank</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
+              {safeLeetCodeUrl || safeGfgUrl || safeHackerRankUrl ? (
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  {safeLeetCodeUrl && (
+                    <a
+                      href={safeLeetCodeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-semibold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors"
+                    >
+                      <span>LeetCode</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  {safeGfgUrl && (
+                    <a
+                      href={safeGfgUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
+                    >
+                      <span>GeeksforGeeks</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  {safeHackerRankUrl && (
+                    <a
+                      href={safeHackerRankUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 font-semibold text-xs hover:bg-green-100 dark:hover:bg-green-900/60 transition-colors"
+                    >
+                      <span>HackerRank</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs italic text-slate-400">
+                  No external platform links are configured for this problem.
+                </p>
+              )}
             </div>
           )}
 
           {/* Problem Statement */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              <FileText className="w-3.5 h-3.5 text-blue-600" />
-              <span>Problem Statement</span>
+          {question.isOwnProblem !== false && question.description && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <FileText className="w-3.5 h-3.5 text-blue-600" />
+                <span>Problem Statement</span>
+              </div>
+              <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed text-xs">
+                {question.description}
+              </div>
             </div>
-            <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed text-xs">
-              {question.description}
-            </div>
-          </div>
+          )}
 
           {/* Constraints */}
-          {question.constraints && (
+          {question.isOwnProblem !== false && question.constraints && (
             <div className="space-y-1.5">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Constraints
@@ -257,6 +265,32 @@ export const QuestionDetailsModal: React.FC<QuestionDetailsModalProps> = ({
               <div className="p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-xl font-mono text-slate-700 dark:text-slate-300 text-xs whitespace-pre-wrap">
                 {question.constraints}
               </div>
+            </div>
+          )}
+
+          {/* Input / Output Format */}
+          {question.isOwnProblem !== false && (question.inputFormat || question.outputFormat) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {question.inputFormat && (
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Input Format
+                  </span>
+                  <div className="p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-xl text-slate-700 dark:text-slate-300 text-xs whitespace-pre-wrap">
+                    {question.inputFormat}
+                  </div>
+                </div>
+              )}
+              {question.outputFormat && (
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Output Format
+                  </span>
+                  <div className="p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-xl text-slate-700 dark:text-slate-300 text-xs whitespace-pre-wrap">
+                    {question.outputFormat}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -287,7 +321,7 @@ export const QuestionDetailsModal: React.FC<QuestionDetailsModalProps> = ({
           )}
 
           {/* Test Cases Preview */}
-          {question.testCases && question.testCases.length > 0 && (
+          {question.isOwnProblem !== false && question.testCases && question.testCases.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -346,7 +380,7 @@ export const QuestionDetailsModal: React.FC<QuestionDetailsModalProps> = ({
           )}
 
           {/* Hints Section */}
-          {question.questionHints && question.questionHints.length > 0 && (
+          {question.isOwnProblem !== false && question.questionHints && question.questionHints.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
               <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
                 <Lightbulb className="w-3.5 h-3.5" />

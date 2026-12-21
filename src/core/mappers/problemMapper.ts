@@ -7,6 +7,13 @@ export type ProblemDto = {
   title?: string;
   description?: string;
   constraints?: string;
+  inputFormat?: string | null;
+  outputFormat?: string | null;
+  timeLimit?: number | null;
+  memoryLimit?: number | null;
+  timeLimitSeconds?: number | null;
+  memoryLimitMb?: number | null;
+  askedDate?: string | null;
   difficultyId?: number;
   difficultyName?: string;
   difficultyRefName?: string;
@@ -117,6 +124,19 @@ export const mapProblemDto = (value: ProblemDto): Problem => {
     return extracted.length > 0 ? extracted : undefined;
   })();
 
+  const resolvedTimeLimitSeconds =
+    typeof value.timeLimitSeconds === 'number' && Number.isFinite(value.timeLimitSeconds)
+      ? value.timeLimitSeconds
+      : typeof value.timeLimit === 'number' && Number.isFinite(value.timeLimit)
+      ? value.timeLimit
+      : null;
+  const resolvedMemoryLimitMb =
+    typeof value.memoryLimitMb === 'number' && Number.isFinite(value.memoryLimitMb)
+      ? value.memoryLimitMb
+      : typeof value.memoryLimit === 'number' && Number.isFinite(value.memoryLimit)
+      ? value.memoryLimit
+      : null;
+
   return {
     id,
     questionId,
@@ -125,6 +145,12 @@ export const mapProblemDto = (value: ProblemDto): Problem => {
     title,
     description,
     constraints,
+    inputFormat: typeof value.inputFormat === 'string' ? value.inputFormat : null,
+    outputFormat: typeof value.outputFormat === 'string' ? value.outputFormat : null,
+    timeLimit: resolvedTimeLimitSeconds ?? undefined,
+    memoryLimit: resolvedMemoryLimitMb ?? undefined,
+    timeLimitSeconds: resolvedTimeLimitSeconds,
+    memoryLimitMb: resolvedMemoryLimitMb,
     difficulty,
     difficultyId: value.difficultyId,
     difficultyRefName: typeof value.difficultyRefName === 'string' ? value.difficultyRefName : undefined,
@@ -140,6 +166,8 @@ export const mapProblemDto = (value: ProblemDto): Problem => {
     isSolved: Boolean(value.isSolved),
     isBookmarked: Boolean(value.isBookmarked),
     isOwnProblem: value.isOwnProblem,
+    isActive: typeof value.isActive === 'boolean' ? value.isActive : undefined,
+    askedDate: typeof value.askedDate === 'string' ? value.askedDate : null,
     questionPlatform,
     qpfRefName: questionPlatform,
     qpfRefCode: platformSummary?.refCode || (typeof value.qpfRefCode === 'string' ? value.qpfRefCode : undefined),

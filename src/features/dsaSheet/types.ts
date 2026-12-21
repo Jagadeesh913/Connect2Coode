@@ -27,6 +27,9 @@ export interface DsaSheetQuestionSummary {
   topicName: string;
   isOwnProblem: boolean;
   isActive: boolean;
+  leetCodeUrl?: string;
+  gfgUrl?: string;
+  hackerRankUrl?: string;
   companies: QuestionCompanySummary[];
   questionPlatform: QuestionPlatformSummary | null;
 }

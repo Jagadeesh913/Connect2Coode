@@ -1,9 +1,8 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Company, Problem } from '../../../core/types/domain';
-import { getSafeRemoteImageUrl } from '../../../core/security/externalUrl';
-import { CompanyCircleBadge } from '../../companies/components/CompanyBrandLogo';
 import { TableRowSkeleton } from '../../../shared/components/ui/Skeleton';
+import { getExternalProblemLinks, isExternalProblem } from '../utils/externalProblemLinks';
 
 export type CodingQuestionListItem = Pick<
   Problem,
@@ -22,6 +21,10 @@ export type CodingQuestionListItem = Pick<
   | 'examPlatform'
   | 'platformName'
   | 'platformLogoUrl'
+  | 'isOwnProblem'
+  | 'leetCodeUrl'
+  | 'gfgUrl'
+  | 'hackerRankUrl'
 >;
 
 interface CodingQuestionTableProps<T extends CodingQuestionListItem> {
@@ -50,41 +53,28 @@ const difficultyNumberColor = (difficulty: string): string => {
   return 'text-slate-500 dark:text-slate-400 font-bold';
 };
 
-const normalizePlatform = (raw?: string | null): { name: string; website?: string } | null => {
+const normalizePlatformName = (raw?: string | null): { label: string; fullName: string } | null => {
   if (!raw) return null;
   const trimmed = raw.trim();
   const lower = trimmed.toLowerCase();
   if (!trimmed || lower === 'unspecified' || lower === 'none' || lower === 'null') return null;
 
-  if (lower.includes('leetcode')) {
-    return { name: 'LeetCode', website: 'https://leetcode.com' };
-  }
-  if (lower.includes('hackerrank')) {
-    return { name: 'HackerRank', website: 'https://hackerrank.com' };
-  }
-  if (lower.includes('geeks') || lower.includes('gfg')) {
-    return { name: 'GeeksforGeeks', website: 'https://geeksforgeeks.org' };
-  }
-  if (lower.includes('codechef')) {
-    return { name: 'CodeChef', website: 'https://codechef.com' };
-  }
-  if (lower.includes('tcs') || lower.includes('ion')) {
-    return { name: 'TCS iON', website: 'https://learning.tcsionhub.in' };
-  }
-  if (lower.includes('aon')) {
-    return { name: 'AON', website: 'https://assessment.aon.com' };
-  }
-  if (lower.includes('mettl')) {
-    return { name: 'Mettl', website: 'https://mettl.com' };
-  }
-  if (lower.includes('connect')) {
-    return { name: 'Connect 2 Code', website: 'https://connect2code.in' };
-  }
+  if (lower.includes('leetcode')) return { label: 'LeetCode', fullName: trimmed };
+  if (lower.includes('hackerrank')) return { label: 'HackerRank', fullName: trimmed };
+  if (lower.includes('geeks') || lower.includes('gfg')) return { label: 'GeeksforGeeks', fullName: trimmed };
+  if (lower.includes('codechef')) return { label: 'CodeChef', fullName: trimmed };
+  if (lower.includes('tcs') || lower.includes('ion')) return { label: 'TCS iON', fullName: trimmed };
+  if (lower.includes('aon')) return { label: 'AON', fullName: trimmed };
+  if (lower.includes('mettl')) return { label: 'Mettl', fullName: trimmed };
+  if (lower.includes('berri')) return { label: 'Berri Bot', fullName: trimmed };
+  if (lower.includes('cocubes')) return { label: 'CoCubes', fullName: trimmed };
+  if (lower.includes('iap') || lower.includes('infosys assessment')) return { label: 'Infosys IAP', fullName: trimmed };
+  if (lower.includes('connect')) return { label: 'Connect 2 Code', fullName: trimmed };
 
-  return { name: trimmed };
+  return { label: trimmed, fullName: trimmed };
 };
 
-const PlatformCircleBadge: React.FC<{ question: CodingQuestionListItem; logoUrl?: string | null }> = ({ question, logoUrl }) => {
+const PlatformTextBadge: React.FC<{ question: CodingQuestionListItem }> = ({ question }) => {
   const raw =
     question.questionPlatform ||
     question.qpfRefName ||
@@ -92,31 +82,57 @@ const PlatformCircleBadge: React.FC<{ question: CodingQuestionListItem; logoUrl?
     question.platformName ||
     question.qpfRefCode;
 
-  const platform = normalizePlatform(raw);
+  const platform = normalizePlatformName(raw);
   if (!platform) {
-    return <span className="text-slate-400 text-xs">—</span>;
+    return <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>;
   }
 
-  const safeLogoUrl =
-    getSafeRemoteImageUrl(logoUrl) ||
-    getSafeRemoteImageUrl(question.platformLogoUrl) ||
-    undefined;
+  return (
+    <span
+      className="inline-flex max-w-[140px] items-center truncate rounded-lg border border-sky-200/80 bg-sky-50/80 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
+      title={platform.fullName}
+    >
+      <span className="truncate">{platform.label}</span>
+    </span>
+  );
+};
+
+const CompanyTextBadges: React.FC<{ companies: string[] }> = ({ companies }) => {
+  if (!companies.length) {
+    return <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>;
+  }
+
+  const visibleCompanies = companies.slice(0, 2);
+  const remainingCount = companies.length - visibleCompanies.length;
 
   return (
-    <div className="flex items-center gap-1.5 flex-nowrap" title={`Platform: ${platform.name}`}>
-      <CompanyCircleBadge
-        name={platform.name}
-        logo={safeLogoUrl}
-        website={platform.website}
-        sizeClassName="w-20 h-9"
-      />
+    <div
+      className="flex items-center gap-1.5 flex-nowrap"
+      title={companies.join(', ')}
+    >
+      {visibleCompanies.map((name, index) => (
+        <span
+          key={`${name}-${index}`}
+          className="inline-flex max-w-[120px] items-center rounded-lg border border-slate-200/90 bg-slate-100/90 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-200"
+          title={name}
+        >
+          <span className="truncate">{name}</span>
+        </span>
+      ))}
+      {remainingCount > 0 && (
+        <span
+          className="inline-flex shrink-0 items-center rounded-lg border border-slate-200/80 bg-white px-2 py-1 text-[10px] font-bold text-slate-500 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-400"
+          title={`Also asked at: ${companies.slice(2).join(', ')}`}
+        >
+          +{remainingCount}
+        </span>
+      )}
     </div>
   );
 };
 
 export const CodingQuestionTable = <T extends CodingQuestionListItem>({
   questions,
-  companies = [],
   loading = false,
   error = null,
   onRetry,
@@ -130,24 +146,16 @@ export const CodingQuestionTable = <T extends CodingQuestionListItem>({
   renderTitle,
   renderAction,
 }: CodingQuestionTableProps<T>) => {
-  const companyMap = useMemo(() => {
-    const map = new Map<string, Company>();
-    companies.forEach((company) => {
-      if (company.name) map.set(company.name.toLowerCase().trim(), company);
-      if (company.slug) map.set(company.slug.toLowerCase().trim(), company);
-    });
-    return map;
-  }, [companies]);
   return (
     <div className="bg-white dark:bg-[#0D1322] border border-slate-200/90 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
       <div className="overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
-        <table className="w-full text-left border-collapse min-w-[640px]">
+        <table className="w-full text-left border-collapse min-w-[680px]">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800/80 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider bg-slate-50/50 dark:bg-slate-900/30">
               <th className="py-3 px-4 w-16 text-center shrink-0">#</th>
               <th className="py-3 px-4 min-w-[200px]">Title</th>
-              <th className="py-3 px-4 w-28 whitespace-nowrap">Platform</th>
-              <th className="py-3 px-4 w-28 whitespace-nowrap">Companies</th>
+              <th className="py-3 px-4 w-36 whitespace-nowrap">Platform</th>
+              <th className="py-3 px-4 w-44 whitespace-nowrap">Companies</th>
               <th className="py-3 px-2 w-10 text-center shrink-0"><span className="sr-only">Bookmark</span></th>
               <th className="py-3 px-4 w-28 text-right whitespace-nowrap">Action</th>
             </tr>
@@ -165,14 +173,60 @@ export const CodingQuestionTable = <T extends CodingQuestionListItem>({
               const bookmarked = isBookmarked(question);
               const solved = isSolved(question);
               const questionId = question.questionId || question.id;
+              const external = isExternalProblem(question);
+              const externalLinks = external ? getExternalProblemLinks(question) : [];
               return (
                 <tr key={question.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                   <td className={`py-3 px-4 text-center font-mono text-xs font-semibold shrink-0 ${difficultyNumberColor(question.difficulty || '')}`} title={`Question ID: ${questionId} • Difficulty: ${question.difficulty || 'Unknown'}`}>{questionId}</td>
-                  <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white min-w-[200px] text-sm">{renderTitle ? renderTitle(question) : <Link to={getQuestionPath(question)} className="inline-block leading-snug transition-colors hover:text-blue-600 dark:hover:text-blue-400">{question.title}</Link>}</td>
-                  <td className="py-3 px-4 whitespace-nowrap"><PlatformCircleBadge question={question} logoUrl={question.platformLogoUrl} /></td>
-                  <td className="py-3 px-4 whitespace-nowrap">{question.companies.length ? <div className="flex items-center gap-1.5 flex-nowrap" title={question.companies.length > 1 ? `Companies: ${question.companies.join(', ')}` : undefined}>{question.companies.slice(0, 1).map((name, index) => { const company = question.companyDetails?.find((item) => item.name.toLowerCase().trim() === name.toLowerCase().trim()) || companyMap.get(name.toLowerCase().trim()); return <CompanyCircleBadge key={`${name}-${index}`} name={name} logo={company?.logo} website={company?.website} sizeClassName="w-20 h-9" />; })}</div> : <span className="text-slate-400 text-xs">—</span>}</td>
+                  <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white min-w-[200px] text-sm">
+                    {renderTitle ? (
+                      renderTitle(question)
+                    ) : external ? (
+                      <div className="flex items-center gap-2">
+                        <span className="inline-block leading-snug">{question.title}</span>
+                        <span className="inline-flex shrink-0 rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          External
+                        </span>
+                      </div>
+                    ) : (
+                      <Link to={getQuestionPath(question)} className="inline-block leading-snug transition-colors hover:text-blue-600 dark:hover:text-blue-400">
+                        {question.title}
+                      </Link>
+                    )}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap"><PlatformTextBadge question={question} /></td>
+                  <td className="py-3 px-4 whitespace-nowrap"><CompanyTextBadges companies={question.companies} /></td>
                   <td className="py-3 px-2 text-center">{onBookmark && <button type="button" onClick={(event) => onBookmark(question, event)} aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark problem'} className={`rounded-md p-1 transition-colors ${bookmarked ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}><i className={`fa-${bookmarked ? 'solid' : 'regular'} fa-bookmark text-xs`} /></button>}</td>
-                  <td className="py-3 px-4 text-right">{renderAction ? renderAction(question) : solved ? <Link to={getQuestionPath(question)} className="inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1 text-xs font-bold text-emerald-600 no-underline shadow-2xs transition-colors hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-400 dark:hover:bg-emerald-900/50"><span>Solved</span></Link> : <Link to={getQuestionPath(question)} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-3 py-1 text-xs font-bold text-blue-600 no-underline shadow-2xs transition-colors hover:bg-blue-50 dark:border-blue-800/60 dark:text-blue-400 dark:hover:bg-blue-950/50"><span>Solve</span><i className="fa-solid fa-arrow-right text-[9px]" /></Link>}</td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    {renderAction ? (
+                      renderAction(question)
+                    ) : external ? (
+                      externalLinks.length > 0 ? (
+                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                          {externalLinks.map((link) => (
+                            <a
+                              key={link.key}
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Open on ${link.label}`}
+                              aria-label={`Open ${question.title} on ${link.label}`}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold no-underline shadow-2xs transition-colors ${link.badgeClassName}`}
+                            >
+                              <span>{link.shortLabel}</span>
+                              <i className="fa-solid fa-arrow-up-right-from-square text-[9px]" />
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] font-medium text-slate-400">No link</span>
+                      )
+                    ) : solved ? (
+                      <Link to={getQuestionPath(question)} className="inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1 text-xs font-bold text-emerald-600 no-underline shadow-2xs transition-colors hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-400 dark:hover:bg-emerald-900/50"><span>Solved</span></Link>
+                    ) : (
+                      <Link to={getQuestionPath(question)} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-3 py-1 text-xs font-bold text-blue-600 no-underline shadow-2xs transition-colors hover:bg-blue-50 dark:border-blue-800/60 dark:text-blue-400 dark:hover:bg-blue-950/50"><span>Solve</span><i className="fa-solid fa-arrow-right text-[9px]" /></Link>
+                    )}
+                  </td>
                 </tr>
               );
             })}

@@ -298,6 +298,9 @@ const problemSlice = createSlice({
     invalidateProblemCache(state) {
       state.listCache = {};
       state.activeListKey = null;
+      state.detailCache = {};
+      state.activeDetailKey = null;
+      state.selectedProblem = null;
     },
   },
   extraReducers: (builder) => {

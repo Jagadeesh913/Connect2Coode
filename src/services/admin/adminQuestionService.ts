@@ -111,6 +111,18 @@ const normalizeQuestionListItem = (value: unknown): DomainQuestionListItem | nul
 
   const isOwnProblem = typeof value.isOwnProblem === 'boolean' ? value.isOwnProblem : true;
   const isActive = typeof value.isActive === 'boolean' ? value.isActive : true;
+  const leetCodeUrl =
+    typeof value.leetCodeUrl === 'string' && value.leetCodeUrl.trim()
+      ? value.leetCodeUrl.trim()
+      : undefined;
+  const gfgUrl =
+    typeof value.gfgUrl === 'string' && value.gfgUrl.trim()
+      ? value.gfgUrl.trim()
+      : undefined;
+  const hackerRankUrl =
+    typeof value.hackerRankUrl === 'string' && value.hackerRankUrl.trim()
+      ? value.hackerRankUrl.trim()
+      : undefined;
 
   const companies: QuestionCompanySummary[] = [];
   if (Array.isArray(value.companies)) {
@@ -202,6 +214,9 @@ const normalizeQuestionListItem = (value: unknown): DomainQuestionListItem | nul
     topicName,
     companies,
     questionPlatform,
+    leetCodeUrl,
+    gfgUrl,
+    hackerRankUrl,
     isOwnProblem,
     isActive,
   };

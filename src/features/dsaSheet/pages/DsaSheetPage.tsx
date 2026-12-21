@@ -221,6 +221,10 @@ export const DsaSheetPage: React.FC = () => {
           qpfRefCode: question.questionPlatform?.refCode,
           qpfRefName: question.questionPlatform?.refName,
           platformLogoUrl: question.questionPlatform?.logoUrl,
+          isOwnProblem: question.isOwnProblem,
+          leetCodeUrl: question.leetCodeUrl,
+          gfgUrl: question.gfgUrl,
+          hackerRankUrl: question.hackerRankUrl,
     }));
 
     return (

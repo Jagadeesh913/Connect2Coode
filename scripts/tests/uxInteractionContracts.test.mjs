@@ -167,7 +167,9 @@ describe('shared UX interaction contracts', () => {
     assert.match(companyDetails, /getCompanyProblemsPaginated\(/);
     assert.match(dsaSheet, /fetchSectionQuestions\(/);
     assert.match(adminCompany, /adminCompanyService\.getCompanyProblems\(/);
-    assert.match(table, /CompanyCircleBadge/);
+    assert.match(table, /PlatformTextBadge/);
+    assert.match(table, /CompanyTextBadges/);
+    assert.doesNotMatch(table, /CompanyCircleBadge/);
     assert.match(table, /TableRowSkeleton/);
     assert.match(table, /onBookmark/);
     assert.match(adminQuestions, /renderAction=\{renderAdminActions\}/);
@@ -541,6 +543,23 @@ describe('shared UX interaction contracts', () => {
     assert.match(workspace, /\[scrollbar-width:none\]/);
     assert.match(workspace, /hidden lg:flex/);
     assert.match(mainLayout, /<Footer \/>/);
+  });
+
+  it('AdminModal keeps focus stable when parent re-renders with a new inline onClose callback', async () => {
+    const modal = await readSource('src/features/admin/components/AdminModal.tsx');
+    assert.match(modal, /const onCloseRef = useRef\(onClose\);/);
+    assert.match(modal, /onCloseRef\.current = onClose;/);
+    assert.match(modal, /onCloseRef\.current\(\);/);
+    assert.match(modal, /\}, \[isOpen\]\);/);
+    assert.doesNotMatch(modal, /\}, \[isOpen, onClose\]\);/);
+  });
+
+  it('AdminMcqs preserves existing topic, active status, companyName, and option immutability on edit', async () => {
+    const page = await readSource('src/features/admin/pages/AdminMcqs.tsx');
+    assert.match(page, /if \(subjectTopics\.length === 0\) return;/);
+    assert.match(page, /isActive: editingMcq \? \(editingMcq\.isActive \?\? true\) : true/);
+    assert.match(page, /setFormOptions\(\(prev\) =>[\s\S]*?prev\.map\(\(o, idx\) => \(idx === index \? \{ \.\.\.o, optionText: nextText \} : o\)\)/);
+    assert.match(page, /companyName: matchedCompany\?\.name \|\| preservedCompanyName/);
   });
 });
 

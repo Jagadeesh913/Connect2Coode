@@ -75,7 +75,10 @@ export const TestCaseModal: React.FC<TestCaseModalProps> = ({
 
   // Fetch existing test cases from backend or problem on modal open
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setFieldErrors({});
+      return;
+    }
 
     let isMounted = true;
     setLoadError(null);
@@ -176,9 +179,13 @@ export const TestCaseModal: React.FC<TestCaseModalProps> = ({
     }
     setTestCases((prev) => prev.filter((_, i) => i !== index));
     setFieldErrors((prev) => {
-      const copy = { ...prev };
-      delete copy[index];
-      return copy;
+      const next: Record<number, { input?: string; expectedOutput?: string; typeRefCode?: string }> = {};
+      Object.entries(prev).forEach(([key, value]) => {
+        const idx = Number(key);
+        if (idx < index) next[idx] = value;
+        else if (idx > index) next[idx - 1] = value;
+      });
+      return next;
     });
   };
 

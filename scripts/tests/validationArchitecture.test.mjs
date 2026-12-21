@@ -344,6 +344,32 @@ describe('PRODUCTION-GRADE VALIDATION & FEEDBACK OVERHAUL', () => {
         () => adminQuestionSchema.parse({ ...validQuestion, memoryLimit: '' }),
         /Memory limit must be greater than 0/
       );
+
+      // External problems skip native-only fields and require at least one external URL
+      assert.doesNotThrow(() => adminQuestionSchema.parse({
+        title: 'Two Sum',
+        difficultyRefCode: 'EASY',
+        difficultyRefName: 'Easy',
+        topicRefCode: 'ARRAYS',
+        topicRefName: 'Arrays',
+        qpfRefCode: 'LC',
+        qpfRefName: 'LeetCode',
+        isOwnProblem: false,
+        leetCodeUrl: 'https://leetcode.com/problems/two-sum/',
+      }));
+      assert.throws(
+        () => adminQuestionSchema.parse({
+          title: 'Two Sum',
+          difficultyRefCode: 'EASY',
+          difficultyRefName: 'Easy',
+          topicRefCode: 'ARRAYS',
+          topicRefName: 'Arrays',
+          qpfRefCode: 'LC',
+          qpfRefName: 'LeetCode',
+          isOwnProblem: false,
+        }),
+        /Provide at least one external platform link/
+      );
     });
 
     it('adminTestCaseSchema validates required raw input and expected output', () => {

@@ -37,6 +37,7 @@ import {
   type CodeDiagnostic,
 } from '../utils/codeDiagnostics';
 import { getInternalEditorClipboardAction } from '../utils/internalEditorClipboard';
+import { getExternalProblemLinks, isExternalProblem } from '../utils/externalProblemLinks';
 import { userScopedStorage } from '../../../core/storage/userScopedStorage';
 import { getActionableErrorMessage } from '../../../core/validation/serverErrorMapper';
 import {
@@ -67,7 +68,6 @@ import {
   Send,
 } from 'lucide-react';
 import { C2CSelect } from '../../../shared/components/ui/C2CSelect';
-import { CompanyCircleBadge } from '../../companies/components/CompanyBrandLogo';
 
 interface QuestionTestCase {
   id?: number;
@@ -991,6 +991,89 @@ interface VendorFullscreenDocument extends Document {
     );
   }
 
+  if (problem && isExternalProblem(problem)) {
+    const externalLinks = getExternalProblemLinks(problem);
+    return (
+      <div className="w-full flex-1 flex flex-col items-center bg-[#FBFBFD] dark:bg-[#070A13] text-slate-900 dark:text-slate-100 font-sans px-4 sm:px-6 lg:px-8 py-10 min-h-screen">
+        <div className="w-full max-w-3xl mx-auto">
+          <Link
+            to="/practice"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white mb-6 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Practice</span>
+          </Link>
+
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0D1322] p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold">
+                  External Problem
+                </span>
+                {problem.difficulty && (
+                  <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[11px] font-bold">
+                    {problem.difficulty}
+                  </span>
+                )}
+                {problem.topic && (
+                  <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">
+                    {problem.topic}
+                  </span>
+                )}
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                {problem.title}
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                This problem is hosted on an external coding platform. Choose one of the available links below to solve it.
+              </p>
+            </div>
+
+            {externalLinks.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                {externalLinks.map((link) => (
+                  <a
+                    key={link.key}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold no-underline shadow-2xs transition-colors ${link.badgeClassName}`}
+                  >
+                    <span>Solve on {link.label}</span>
+                    <i className="fa-solid fa-arrow-up-right-from-square text-xs" />
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-4 text-xs text-slate-500 dark:text-slate-400">
+                No external platform links are currently configured for this problem.
+              </div>
+            )}
+
+            {problem.companies && problem.companies.length > 0 && (
+              <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Asked by
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {problem.companies.map((companyName, index) => (
+                    <span
+                      key={`${companyName}-${index}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
+                    >
+                      <Building2 className="w-3 h-3" />
+                      <span>{companyName}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const executionVerdict = executionResult ? getExecutionVerdict(executionResult) : null;
   const executionVerdictLabel = executionVerdict === 'compilation-error'
     ? 'Compilation Error'
@@ -1226,13 +1309,8 @@ interface VendorFullscreenDocument extends Document {
                     {(problem?.questionPlatform || problem?.qpfRefName || problem?.examPlatform) && (
                       <>
                         <span className="text-slate-400 dark:text-slate-600 font-bold">·</span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400">
-                          <CompanyCircleBadge
-                            name={String(problem.questionPlatform || problem.qpfRefName || problem.examPlatform)}
-                            logo={problem.platformLogoUrl || undefined}
-                            sizeClassName="w-4 h-4"
-                          />
-                          <span>{String(problem.questionPlatform || problem.qpfRefName || problem.examPlatform)}</span>
+                        <span className="inline-flex items-center rounded-lg border border-sky-200/80 bg-sky-50/80 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300">
+                          {String(problem.questionPlatform || problem.qpfRefName || problem.examPlatform)}
                         </span>
                       </>
                     )}
@@ -1242,11 +1320,53 @@ interface VendorFullscreenDocument extends Document {
                 {/* 1. DESCRIPTION VIEW */}
                 {leftTab === 'description' && (
                   <div className="space-y-6">
+                    {(problem?.timeLimitSeconds != null || problem?.timeLimit != null || problem?.memoryLimitMb != null || problem?.memoryLimit != null) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(problem?.timeLimitSeconds ?? problem?.timeLimit) != null && (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#303B49] bg-slate-50 dark:bg-[#1C2530] px-2.5 py-1 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-300">
+                            <span>Time Limit:</span>
+                            <strong className="text-slate-900 dark:text-white">{problem.timeLimitSeconds ?? problem.timeLimit}s</strong>
+                          </span>
+                        )}
+                        {(problem?.memoryLimitMb ?? problem?.memoryLimit) != null && (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#303B49] bg-slate-50 dark:bg-[#1C2530] px-2.5 py-1 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-300">
+                            <span>Memory Limit:</span>
+                            <strong className="text-slate-900 dark:text-white">{problem.memoryLimitMb ?? problem.memoryLimit} MB</strong>
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     <div className="space-y-2">
                       <div className="text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed text-sm">
                         {problem?.description || 'No problem description is available.'}
                       </div>
                     </div>
+
+                    {(problem?.inputFormat || problem?.outputFormat) && (
+                      <div className="grid grid-cols-1 gap-3">
+                        {problem.inputFormat && (
+                          <div className="space-y-1.5">
+                            <div className="text-xs font-bold font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Input Format
+                            </div>
+                            <div className="p-3.5 bg-slate-50 dark:bg-[#1C2530] border border-slate-200 dark:border-[#303B49] rounded-xl text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+                              {problem.inputFormat}
+                            </div>
+                          </div>
+                        )}
+                        {problem.outputFormat && (
+                          <div className="space-y-1.5">
+                            <div className="text-xs font-bold font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Output Format
+                            </div>
+                            <div className="p-3.5 bg-slate-50 dark:bg-[#1C2530] border border-slate-200 dark:border-[#303B49] rounded-xl text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+                              {problem.outputFormat}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Problem Examples */}
                     {sampleTestCases.length > 0 && (
@@ -1452,25 +1572,16 @@ interface VendorFullscreenDocument extends Document {
                       Companies Asking This Question
                     </div>
                     {problem?.companies && problem.companies.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="flex flex-wrap gap-2">
                         {problem.companies.map((c, idx) => {
                           const companyName = String(c);
-                          const detail = problem.companyDetails?.find(
-                            (item) => item.name.toLowerCase().trim() === companyName.toLowerCase().trim()
-                          );
                           return (
-                            <div
+                            <span
                               key={idx}
-                              className="p-2.5 bg-slate-50 dark:bg-[#1C2530] border border-slate-200 dark:border-[#303B49] rounded-lg flex items-center gap-2.5 font-mono text-xs text-slate-800 dark:text-slate-200 transition-colors hover:border-slate-300 dark:hover:border-slate-700"
+                              className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-100/90 px-3 py-1.5 text-xs font-semibold tracking-tight text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-200"
                             >
-                              <CompanyCircleBadge
-                                name={companyName}
-                                logo={detail?.logo}
-                                website={detail?.website}
-                                sizeClassName="w-4 h-4"
-                              />
-                              <span className="font-semibold">{companyName}</span>
-                            </div>
+                              {companyName}
+                            </span>
                           );
                         })}
                       </div>

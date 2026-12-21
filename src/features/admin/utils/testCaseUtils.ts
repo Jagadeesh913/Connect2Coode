@@ -54,7 +54,6 @@ function parseTestCasesFromMarkdown(
 
     if (rawInput && rawOutput) {
       cases.push({
-        id: idx,
         questionId: qId,
         input: rawInput,
         expectedOutput: rawOutput,
@@ -80,7 +79,6 @@ function parseTestCasesFromMarkdown(
       const outVal = outputMatches[i][1]?.trim();
       if (inVal && outVal) {
         cases.push({
-          id: i + 1,
           questionId: qId,
           input: inVal,
           expectedOutput: outVal,
@@ -250,7 +248,6 @@ export function extractTestCasesFromProblem(
     const rawExamples = question.examples;
     if (Array.isArray(rawExamples) && rawExamples.length > 0) {
       cases = rawExamples.map((ex, idx: number) => ({
-        id: idx + 1,
         questionId: numericId,
         input: String(ex?.input || '').trim(),
         expectedOutput: String(ex?.output || ex?.expectedOutput || '').trim(),

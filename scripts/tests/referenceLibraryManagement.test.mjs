@@ -33,16 +33,14 @@ describe('reference library management contract', () => {
     assert.match(service, /response\.data\.some\(\(item\) => !isReferenceItem\(item, normalizedGroupCode\)\)/);
   });
 
-  it('renders API-owned QPF logo metadata without a duplicate reference-library request', async () => {
+  it('renders platform and company text pills without a duplicate QPF reference-library request', async () => {
     const types = read('src/core/types/domain.ts');
     const table = read('src/features/problems/components/CodingQuestionTable.tsx');
     assert.match(types, /platformLogoUrl\?: string \| null/);
     assert.doesNotMatch(table, /useReferenceGroup\('QPF'\)/);
-    assert.match(table, /getSafeRemoteImageUrl\(logoUrl\)/);
-    assert.match(table, /question\.platformLogoUrl/);
-    assert.doesNotMatch(table, /<span className="truncate max-w-\[130px\]">\{label\}<\/span>/);
-    assert.match(table, /PlatformCircleBadge/);
-    assert.match(table, /<CompanyCircleBadge/);
+    assert.match(table, /PlatformTextBadge/);
+    assert.match(table, /CompanyTextBadges/);
+    assert.doesNotMatch(table, /<CompanyCircleBadge/);
   });
 
   it('keeps reads shared while isolating mutations in an admin service', () => {
