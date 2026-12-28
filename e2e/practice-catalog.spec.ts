@@ -11,8 +11,8 @@ test.describe('Practice Problem Catalog & Authentication Gate', () => {
     const heading = page.getByRole('heading', { name: /Coding Practice for Placement Interviews/i });
     await expect(heading).toBeVisible();
 
-    const whatYouCanPrepare = page.getByRole('heading', { name: /What you can prepare/i });
-    await expect(whatYouCanPrepare).toBeVisible();
+    const exploreHeading = page.getByRole('heading', { name: /Explore this area/i });
+    await expect(exploreHeading).toBeVisible();
 
     // Verify sign in callout
     const signInPrompt = page.locator('text=/Sign in to continue|require an account/i').first();
