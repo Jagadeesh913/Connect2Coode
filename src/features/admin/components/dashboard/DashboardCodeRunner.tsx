@@ -534,7 +534,7 @@ export const DashboardCodeRunner: React.FC<DashboardCodeRunnerProps> = ({ onQues
             constraints: qData.constraints,
             difficulty: qData.difficultyRefName || (qRecord.difficulty as string | undefined),
             difficultyRefName: qData.difficultyRefName || (qRecord.difficulty as string | undefined),
-            topicRefName: qData.topicRefName,
+            topicRefName: qData.topicRefName ?? undefined,
             testCases: qData.testCases,
           };
           setQuestions((prev) => [...prev, newOpt].sort((a, b) => a.id - b.id));

@@ -25,6 +25,8 @@ export const API_ENDPOINTS = {
     DETAILS: (id: string | number) => `/company/${id}`,
     EXAMS: (companyId: number) => `/company/${companyId}/exams/list`,
     EXAM_DETAILS: (examId: string | number) => `/company/exams/${examId}`,
+    EXPERIENCE_LIST: '/company/exam/experience/list',
+    EXPERIENCE_SAVE: '/company/exam/experience',
     ADMIN_BASE: '/admin/company',
     ADMIN_ROLE: '/admin/companyRole',
     ADMIN_EXAM_SECTION: '/admin/examSection',

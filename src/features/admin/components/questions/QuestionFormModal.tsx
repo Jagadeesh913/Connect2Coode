@@ -107,10 +107,10 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       difficultyRefGroupCode: 'DIFF',
       difficultyRefCode: '',
       difficultyRefName: '',
-      topicRefGroupCode: 'TOPIC',
+      topicRefGroupCode: null,
       topicRefCode: '',
       topicRefName: '',
-      qpfRefGroupCode: 'QPF',
+      qpfRefGroupCode: null,
       qpfRefCode: '',
       qpfRefName: '',
       timeLimit: undefined,
@@ -170,13 +170,16 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         (initRec?.topic as string | undefined) ||
         ''
       ).toLowerCase();
-      const matchedTopic = topics.find(
-        (t) =>
-          (initialData.topicRefCode && t.refCode === initialData.topicRefCode) ||
-          initRec?.topicId === t.id ||
-          (topicName && t.refName.toLowerCase() === topicName) ||
-          (topicName && t.refCode.toLowerCase() === topicName)
-      );
+      const hasInitialTopic = Boolean(initialData.topicRefCode || initRec?.topicId || topicName);
+      const matchedTopic = hasInitialTopic
+        ? topics.find(
+            (t) =>
+              (initialData.topicRefCode && t.refCode === initialData.topicRefCode) ||
+              initRec?.topicId === t.id ||
+              (topicName && t.refName.toLowerCase() === topicName) ||
+              (topicName && t.refCode.toLowerCase() === topicName)
+          )
+        : undefined;
 
       const platformObj =
         initialData.questionPlatform && typeof initialData.questionPlatform === 'object'
@@ -187,7 +190,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
           ? initialData.questionPlatform
           : '';
       const qpfCode = initialData.qpfRefCode || platformObj?.refCode || '';
-      const qpfGroupCode = initialData.qpfRefGroupCode || platformObj?.refGroupCode || 'QPF';
+      const qpfGroupCode = initialData.qpfRefGroupCode || platformObj?.refGroupCode || null;
       const qpfName = (
         initialData.qpfRefName ||
         platformObj?.refName ||
@@ -196,13 +199,16 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         (initRec?.platform as string | undefined) ||
         ''
       ).toLowerCase().trim();
-      const matchedQpf = qpfs.find(
-        (q) =>
-          (qpfCode && q.refCode.toUpperCase() === qpfCode.toUpperCase()) ||
-          (qpfName && q.refName.toLowerCase() === qpfName) ||
-          (qpfName && q.refCode.toLowerCase() === qpfName) ||
-          (qpfName && (qpfName.includes(q.refName.toLowerCase()) || q.refName.toLowerCase().includes(qpfName)))
-      );
+      const hasInitialPlatform = Boolean(qpfCode || qpfName);
+      const matchedQpf = hasInitialPlatform
+        ? qpfs.find(
+            (q) =>
+              (qpfCode && q.refCode.toUpperCase() === qpfCode.toUpperCase()) ||
+              (qpfName && q.refName.toLowerCase() === qpfName) ||
+              (qpfName && q.refCode.toLowerCase() === qpfName) ||
+              (qpfName && (qpfName.includes(q.refName.toLowerCase()) || q.refName.toLowerCase().includes(qpfName)))
+          )
+        : undefined;
 
       const resolvedTimeLimit =
         initialData.timeLimit !== undefined && initialData.timeLimit !== null
@@ -229,12 +235,12 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         difficultyRefGroupCode: matchedDiff?.refGroupCode || initialData.difficultyRefGroupCode || 'DIFF',
         difficultyRefCode: matchedDiff?.refCode || initialData.difficultyRefCode || '',
         difficultyRefName: matchedDiff?.refName || initialData.difficultyRefName || '',
-        topicRefGroupCode: matchedTopic?.refGroupCode || initialData.topicRefGroupCode || 'TOPIC',
-        topicRefCode: matchedTopic?.refCode || initialData.topicRefCode || '',
-        topicRefName: matchedTopic?.refName || initialData.topicRefName || '',
-        qpfRefGroupCode: matchedQpf?.refGroupCode || qpfGroupCode,
-        qpfRefCode: matchedQpf?.refCode || qpfCode,
-        qpfRefName: matchedQpf?.refName || initialData.qpfRefName || platformObj?.refName || platformString || '',
+        topicRefGroupCode: hasInitialTopic ? (matchedTopic?.refGroupCode || initialData.topicRefGroupCode || 'TOPIC') : null,
+        topicRefCode: hasInitialTopic ? (matchedTopic?.refCode || initialData.topicRefCode || '') : '',
+        topicRefName: hasInitialTopic ? (matchedTopic?.refName || initialData.topicRefName || '') : '',
+        qpfRefGroupCode: hasInitialPlatform ? (matchedQpf?.refGroupCode || qpfGroupCode || 'QPF') : null,
+        qpfRefCode: hasInitialPlatform ? (matchedQpf?.refCode || qpfCode) : '',
+        qpfRefName: hasInitialPlatform ? (matchedQpf?.refName || initialData.qpfRefName || platformObj?.refName || platformString || '') : '',
         leetCodeUrl: initialData.leetCodeUrl || '',
         gfgUrl: initialData.gfgUrl || '',
         hackerRankUrl: initialData.hackerRankUrl || '',
@@ -288,8 +294,6 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       );
     } else {
       const defaultDiff = difficulties[0];
-      const defaultTopic = topics[0];
-      const defaultQpf = qpfs[0];
 
       reset({
         id: null,
@@ -303,12 +307,12 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
         difficultyRefGroupCode: defaultDiff?.refGroupCode || 'DIFF',
         difficultyRefCode: defaultDiff?.refCode || '',
         difficultyRefName: defaultDiff?.refName || '',
-        topicRefGroupCode: defaultTopic?.refGroupCode || 'TOPIC',
-        topicRefCode: defaultTopic?.refCode || '',
-        topicRefName: defaultTopic?.refName || '',
-        qpfRefGroupCode: defaultQpf?.refGroupCode || 'QPF',
-        qpfRefCode: defaultQpf?.refCode || '',
-        qpfRefName: defaultQpf?.refName || '',
+        topicRefGroupCode: null,
+        topicRefCode: '',
+        topicRefName: '',
+        qpfRefGroupCode: null,
+        qpfRefCode: '',
+        qpfRefName: '',
         leetCodeUrl: '',
         gfgUrl: '',
         hackerRankUrl: '',
@@ -357,7 +361,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
       const match = options.find((item) =>
         (numericFallbackId !== undefined && item.id === numericFallbackId) ||
         (normalized && (item.refName.toLowerCase() === normalized || item.refCode.toLowerCase() === normalized))
-      ) || (!initialData ? options[0] : undefined);
+      ) || (!initialData && codeField !== 'qpfRefCode' && codeField !== 'topicRefCode' ? options[0] : undefined);
       if (!match) return;
       setValue(groupField, match.refGroupCode || defaultGroup, { shouldDirty: false });
       setValue(codeField, match.refCode, { shouldDirty: false });
@@ -434,20 +438,32 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
   };
 
   const handleTopicSelect = (selectedCode: string) => {
+    if (!selectedCode) {
+      setValue('topicRefGroupCode', null, { shouldDirty: true });
+      setValue('topicRefCode', '', { shouldDirty: true });
+      setValue('topicRefName', '', { shouldDirty: true });
+      return;
+    }
     const match = topics.find((t) => t.refCode === selectedCode);
     if (match) {
-      setValue('topicRefGroupCode', match.refGroupCode || 'TOPIC');
-      setValue('topicRefCode', match.refCode);
-      setValue('topicRefName', match.refName);
+      setValue('topicRefGroupCode', match.refGroupCode || 'TOPIC', { shouldDirty: true });
+      setValue('topicRefCode', match.refCode, { shouldDirty: true });
+      setValue('topicRefName', match.refName, { shouldDirty: true });
     }
   };
 
   const handleQpfSelect = (selectedCode: string) => {
+    if (!selectedCode) {
+      setValue('qpfRefGroupCode', null, { shouldDirty: true });
+      setValue('qpfRefCode', '', { shouldDirty: true });
+      setValue('qpfRefName', '', { shouldDirty: true });
+      return;
+    }
     const match = qpfs.find((q) => q.refCode === selectedCode);
     if (match) {
-      setValue('qpfRefGroupCode', match.refGroupCode || 'QPF');
-      setValue('qpfRefCode', match.refCode);
-      setValue('qpfRefName', match.refName);
+      setValue('qpfRefGroupCode', match.refGroupCode || 'QPF', { shouldDirty: true });
+      setValue('qpfRefCode', match.refCode, { shouldDirty: true });
+      setValue('qpfRefName', match.refName, { shouldDirty: true });
     }
   };
 
@@ -892,14 +908,17 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
 
               <div className="space-y-1.5">
                 <label htmlFor="question-topic" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Category / Topic <span className="text-rose-500">*</span>
+                  Category / Topic
                 </label>
                 <C2CSelect
                   id="question-topic"
                   value={watch('topicRefCode') || ''}
                   onChange={handleTopicSelect}
-                  placeholder="Select Category"
-                  options={topics.map((t) => ({ value: t.refCode, label: t.refName }))}
+                  placeholder="No Select"
+                  options={[
+                    { value: '', label: 'No Select' },
+                    ...topics.map((t) => ({ value: t.refCode, label: t.refName })),
+                  ]}
                   ariaLabel="Category / Topic"
                   className="w-full"
                   buttonClassName="rounded-xl px-3 py-2 text-xs font-semibold border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -909,14 +928,17 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({
 
               <div className="space-y-1.5">
                 <label htmlFor="question-platform" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Platform Origin <span className="text-rose-500">*</span>
+                  Platform Origin
                 </label>
                 <C2CSelect
                   id="question-platform"
                   value={watch('qpfRefCode') || ''}
                   onChange={handleQpfSelect}
-                  placeholder="Select Platform"
-                  options={qpfs.map((q) => ({ value: q.refCode, label: q.refName }))}
+                  placeholder="No Select"
+                  options={[
+                    { value: '', label: 'No Select' },
+                    ...qpfs.map((q) => ({ value: q.refCode, label: q.refName })),
+                  ]}
                   ariaLabel="Platform Origin"
                   className="w-full"
                   buttonClassName="rounded-xl px-3 py-2 text-xs font-semibold border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"

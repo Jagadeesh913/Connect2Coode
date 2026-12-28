@@ -80,7 +80,7 @@ export const AdminLanguages: React.FC = () => {
   const [submittingDeactivation, setSubmittingDeactivation] = useState<boolean>(false);
 
   useEffect(() => {
-    void dispatch(fetchLanguages());
+    void dispatch(fetchLanguages({ force: true }));
   }, [dispatch]);
 
   const pageLoading = dropdownLoading || refsLoading;
@@ -301,7 +301,7 @@ export const AdminLanguages: React.FC = () => {
             <span>Dropdown Mappings</span>
             <Terminal className="w-4 h-4 text-indigo-500" />
           </div>
-          {pageLoading && languages.length === 0 ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{activeDropdown.length}</div>}
+          {pageLoading && languages.length === 0 ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{activeCount}</div>}
           <span className="text-[11px] text-slate-400">User problem dropdown options</span>
         </div>
       </div>

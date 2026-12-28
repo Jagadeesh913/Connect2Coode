@@ -62,3 +62,36 @@ export interface PageRequestPayload {
   sortBy?: string;
   sortDirection?: 'ASC' | 'DESC';
 }
+
+export interface CompanyExamExperienceItem {
+  id: number;
+  companyId: number;
+  companyName: string;
+  companyExamId: number;
+  companyExamName: string;
+  experienceType: ReferenceRef;
+  experience: string;
+  createdAt: string;
+}
+
+export interface CompanyExamExperienceListRequest {
+  searchText: string;
+  companies: number[];
+  exams: number[];
+  experienceTypes: number[];
+  pageRequestDto: {
+    pageNumber: number;
+    pageSize: number;
+    sortBy: string;
+    sortDirection: 'ASC' | 'DESC';
+  };
+}
+
+export interface CompanyExamExperienceSaveRequest {
+  companyId: number;
+  companyExamId: number;
+  experienceType: {
+    id: number;
+  };
+  experience: string;
+}

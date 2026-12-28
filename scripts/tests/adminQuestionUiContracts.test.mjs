@@ -169,4 +169,36 @@ describe('Admin question UI contracts', () => {
     assert.doesNotMatch(roadmapSource, /Temporarily Commented Out/);
     assert.match(detailSource, /isExternalProblem\(problem\)/);
   });
+
+  it('offers a No Select option for platform and sends null qpf fields when cleared', () => {
+    const formSource = fs.readFileSync('src/features/admin/components/questions/QuestionFormModal.tsx', 'utf8');
+    const schemaSource = fs.readFileSync('src/core/validation/schemas/adminSchemas.ts', 'utf8');
+    const adminQuestionsSource = fs.readFileSync('src/features/admin/pages/AdminQuestions.tsx', 'utf8');
+
+    assert.match(formSource, /\{\s*value:\s*'',\s*label:\s*'No Select'\s*\}/);
+    assert.match(formSource, /setValue\('qpfRefGroupCode',\s*null/);
+    assert.match(formSource, /!initialData\s*&&\s*codeField\s*!==\s*'qpfRefCode'/);
+    assert.match(schemaSource, /qpfRefCode:\s*z\.string\(\)\.nullable\(\)\.optional\(\)/);
+    assert.match(schemaSource, /qpfRefName:\s*z\.string\(\)\.nullable\(\)\.optional\(\)/);
+    assert.match(schemaSource, /qpfRefGroupCode:\s*z\.string\(\)\.nullable\(\)\.optional\(\)/);
+    assert.match(adminQuestionsSource, /qpfRefGroupCode:\s*hasPlatform\s*\?/);
+    assert.match(adminQuestionsSource, /qpfRefCode:\s*hasPlatform\s*\?\s*normalizedQpfCode\s*:\s*null/);
+    assert.match(adminQuestionsSource, /qpfRefName:\s*hasPlatform\s*\?/);
+  });
+
+  it('offers a No Select option for topic and sends null topic fields when cleared', () => {
+    const formSource = fs.readFileSync('src/features/admin/components/questions/QuestionFormModal.tsx', 'utf8');
+    const schemaSource = fs.readFileSync('src/core/validation/schemas/adminSchemas.ts', 'utf8');
+    const adminQuestionsSource = fs.readFileSync('src/features/admin/pages/AdminQuestions.tsx', 'utf8');
+
+    assert.match(formSource, /id="question-topic"[\s\S]*?\{\s*value:\s*'',\s*label:\s*'No Select'\s*\}/);
+    assert.match(formSource, /setValue\('topicRefGroupCode',\s*null/);
+    assert.match(formSource, /codeField\s*!==\s*'topicRefCode'/);
+    assert.match(schemaSource, /topicRefCode:\s*z\.string\(\)\.nullable\(\)\.optional\(\)/);
+    assert.match(schemaSource, /topicRefName:\s*z\.string\(\)\.nullable\(\)\.optional\(\)/);
+    assert.match(schemaSource, /topicRefGroupCode:\s*z\.string\(\)\.nullable\(\)\.optional\(\)/);
+    assert.match(adminQuestionsSource, /topicRefGroupCode:\s*hasTopic\s*\?/);
+    assert.match(adminQuestionsSource, /topicRefCode:\s*hasTopic\s*\?\s*normalizedTopicCode\s*:\s*null/);
+    assert.match(adminQuestionsSource, /topicRefName:\s*hasTopic\s*\?/);
+  });
 });

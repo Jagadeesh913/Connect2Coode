@@ -20,7 +20,8 @@ import type { CompanyExamItem } from '../types/companyExam';
 import { CompanyExamCard } from '../components/CompanyExamCard';
 import { RequestStatus } from '../../../shared/components/ui/RequestStatus';
 import { EmptyState } from '../../../shared/components/ui/EmptyState';
-import { GraduationCap, Code2 } from 'lucide-react';
+import { GraduationCap, Code2, MessageSquareText } from 'lucide-react';
+import { CompanyExperiencesSection } from '../components/CompanyExperiencesSection';
 import { useReferenceGroup } from '../../references/hooks/useReferenceGroup';
 import { usePageMetadata } from '../../../core/metadata/usePageMetadata';
 import { C2CSelect } from '../../../shared/components/ui/C2CSelect';
@@ -144,8 +145,9 @@ export const CompanyDetails: React.FC = () => {
   const [activeMcqError, setActiveMcqError] = useState<string | null>(null);
   const activeMcqControllerRef = useRef<AbortController | null>(null);
 
-  // Tab State: Recruitment Exams (Default) vs Practice Questions
-  const [activeTab, setActiveTab] = useState<'exams' | 'practice'>('exams');
+  // Tab State: Recruitment Exams (Default) vs Practice Questions vs Experiences
+  const [activeTab, setActiveTab] = useState<'exams' | 'practice' | 'experiences'>('exams');
+  const [experienceTotal, setExperienceTotal] = useState<number>(0);
   const [exams, setExams] = useState<CompanyExamItem[]>([]);
   const [examsLoading, setExamsLoading] = useState<boolean>(true);
   const [examsError, setExamsError] = useState<string | null>(null);
@@ -630,12 +632,12 @@ export const CompanyDetails: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. PRIMARY TAB SWITCHER: Recruitment Exams (Default) vs Practice Questions */}
-        <div className="flex items-center gap-3 p-1.5 bg-slate-100 dark:bg-[#0D1322] border border-slate-200/90 dark:border-slate-800 rounded-2xl w-full sm:w-auto mb-6 max-w-md">
+        {/* 3. PRIMARY TAB SWITCHER: Recruitment Exams (Default) vs Practice Questions vs Experiences */}
+        <div className="flex items-center gap-2 sm:gap-3 p-1.5 bg-slate-100 dark:bg-[#0D1322] border border-slate-200/90 dark:border-slate-800 rounded-2xl w-full sm:w-fit mb-6 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('exams')}
-            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
               activeTab === 'exams'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -659,7 +661,7 @@ export const CompanyDetails: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('practice')}
-            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
               activeTab === 'practice'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -667,6 +669,30 @@ export const CompanyDetails: React.FC = () => {
           >
             <Code2 className="w-4 h-4" />
             <span>Practice Questions</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('experiences')}
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+              activeTab === 'experiences'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <MessageSquareText className="w-4 h-4" />
+            <span>Experiences</span>
+            {experienceTotal > 0 && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  activeTab === 'experiences'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {experienceTotal}
+              </span>
+            )}
           </button>
         </div>
 
@@ -1020,6 +1046,18 @@ export const CompanyDetails: React.FC = () => {
 
         </section>
           </>
+        )}
+
+        {/* 6. EXPERIENCES VIEW */}
+        {activeTab === 'experiences' && Number.isSafeInteger(Number(companyId)) && Number(companyId) > 0 && (
+          <CompanyExperiencesSection
+            companyId={Number(companyId)}
+            companyName={company.name}
+            examOptions={exams}
+            heading="Exam & Interview Experiences"
+            subtitle={`Read real exam patterns, technical rounds, and HR questions shared for ${company.name}`}
+            onTotalChange={setExperienceTotal}
+          />
         )}
 
       </div>

@@ -9,6 +9,9 @@ import type {
   CompanyExamDetailsData,
   CompanyRoleItem,
   CompanyExamSectionItem,
+  CompanyExamExperienceItem,
+  CompanyExamExperienceListRequest,
+  CompanyExamExperienceSaveRequest,
   ReferenceRef,
   PaginatedData,
   PageRequestPayload,
@@ -177,6 +180,20 @@ const normalizePage = <T>(
     totalPages,
     first: typeof page?.first === 'boolean' ? page.first : pageNumber === 0,
     last: typeof page?.last === 'boolean' ? page.last : pageNumber + 1 >= totalPages,
+  };
+};
+
+const mapCompanyExamExperience = (value: unknown): CompanyExamExperienceItem => {
+  if (!isRecord(value)) throw new Error('Unexpected company exam experience format');
+  return {
+    id: requireFiniteNumber(value.id, 'experience ID'),
+    companyId: requireFiniteNumber(value.companyId, 'experience company ID'),
+    companyName: requireString(value.companyName, 'experience company name'),
+    companyExamId: requireFiniteNumber(value.companyExamId, 'experience exam ID'),
+    companyExamName: requireString(value.companyExamName, 'experience exam name'),
+    experienceType: mapReference(value.experienceType, 'experience type'),
+    experience: requireString(value.experience, 'experience text'),
+    createdAt: requireString(value.createdAt, 'experience createdAt'),
   };
 };
 
@@ -495,6 +512,56 @@ export const companyService = {
         first: typeof page.first === 'boolean' ? page.first : pageNumber === 0,
         last: typeof page.last === 'boolean' ? page.last : pageNumber + 1 >= page.totalPages,
       },
+    };
+  },
+
+  async getCompanyExamExperiences(
+    payload: CompanyExamExperienceListRequest,
+    signal?: AbortSignal
+  ): Promise<ApiResponse<PaginatedData<CompanyExamExperienceItem>>> {
+    const response: ApiResponse<unknown> = await apiClient.post(
+      API_ENDPOINTS.COMPANY.EXPERIENCE_LIST,
+      payload,
+      { signal }
+    );
+    const data = response.data;
+    if (!isRecord(data) || !Array.isArray(data.content)) {
+      throw new Error('Unexpected company exam experiences response format');
+    }
+    const content = data.content.map(mapCompanyExamExperience);
+    const pageNumber = requireFiniteNumber(data.pageNumber, 'experiences page number');
+    const pageSize = requireFiniteNumber(data.pageSize, 'experiences page size');
+    const totalElements = requireFiniteNumber(data.totalElements, 'experiences total elements');
+    const totalPages = Math.max(0, requireFiniteNumber(data.totalPages, 'experiences total pages'));
+    const first = typeof data.first === 'boolean' ? data.first : pageNumber === 0;
+    const last = typeof data.last === 'boolean' ? data.last : pageNumber + 1 >= totalPages;
+
+    return {
+      ...response,
+      data: {
+        content,
+        pageNumber,
+        pageSize,
+        totalElements,
+        totalPages,
+        first,
+        last,
+      },
+    };
+  },
+
+  async saveCompanyExamExperience(
+    payload: CompanyExamExperienceSaveRequest,
+    signal?: AbortSignal
+  ): Promise<ApiResponse<CompanyExamExperienceItem>> {
+    const response: ApiResponse<unknown> = await apiClient.post(
+      API_ENDPOINTS.COMPANY.EXPERIENCE_SAVE,
+      payload,
+      { signal }
+    );
+    return {
+      ...response,
+      data: mapCompanyExamExperience(response.data),
     };
   },
 };

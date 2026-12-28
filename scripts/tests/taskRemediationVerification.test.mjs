@@ -268,7 +268,9 @@ describe('VERIFICATION: 5 User Tasks Remediation', () => {
       adminQuestionsSource.indexOf('const res = await adminQuestionService.saveOrUpdateQuestion')
     );
     assert.doesNotMatch(questionPayloadSource, /questionPlatform:/);
-    assert.match(questionPayloadSource, /qpfRefCode: formData\.qpfRefCode/);
+    assert.match(questionPayloadSource, /qpfRefCode: hasPlatform \? normalizedQpfCode : null/);
+    assert.match(questionPayloadSource, /qpfRefGroupCode: hasPlatform \? .* : null/);
+    assert.match(questionPayloadSource, /qpfRefName: hasPlatform \? .* : null/);
     assert.match(adminQuestionsSource, /Question saved, but its test cases were not attached/);
     assert.doesNotMatch(adminQuestionsSource, /Backend rejected test case attachment/);
     assert.match(adminMcqsSource, /Unable to load complete MCQ data for editing/);

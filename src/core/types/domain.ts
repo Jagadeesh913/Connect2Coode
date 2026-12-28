@@ -175,12 +175,12 @@ export interface Question {
   difficultyRefGroupCode: string;
   difficultyRefCode: string;
   difficultyRefName: string;
-  topicRefGroupCode: string;
-  topicRefCode: string;
-  topicRefName: string;
-  qpfRefGroupCode: string;
-  qpfRefCode: string;
-  qpfRefName: string;
+  topicRefGroupCode: string | null;
+  topicRefCode: string | null;
+  topicRefName: string | null;
+  qpfRefGroupCode: string | null;
+  qpfRefCode: string | null;
+  qpfRefName: string | null;
   questionPlatform?: string | QuestionPlatformSummary | null;
   platformName?: string;
   questionHints: QuestionHint[];

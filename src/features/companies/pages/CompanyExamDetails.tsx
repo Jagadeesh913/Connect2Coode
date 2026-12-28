@@ -10,6 +10,7 @@ import type {
 } from '../types/companyExam';
 import type { Company } from '../../../core/types/domain';
 import { CompanyBrandLogo } from '../components/CompanyBrandLogo';
+import { CompanyExperiencesSection } from '../components/CompanyExperiencesSection';
 import { EmptyState } from '../../../shared/components/ui/EmptyState';
 import {
   ArrowLeft,
@@ -769,6 +770,17 @@ export const CompanyExamDetails: React.FC = () => {
                 </div>
               )}
             </section>
+
+            {/* SECTION 2B: EXAM & INTERVIEW EXPERIENCES */}
+            {Number.isSafeInteger(Number(companyResolvedId)) && Number(companyResolvedId) > 0 && (
+              <CompanyExperiencesSection
+                companyId={Number(companyResolvedId)}
+                companyName={company?.name}
+                examId={details.exam.id}
+                heading="Exam & Interview Experiences"
+                subtitle={`Real candidate write-ups for ${details.exam.examName}`}
+              />
+            )}
 
             {/* SECTION 3: SUMMARY & PRACTICE ACTION */}
             <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-blue-50/80 via-indigo-50/60 to-purple-50/60 dark:from-blue-950/40 dark:via-indigo-950/40 dark:to-purple-950/40 border border-blue-200/90 dark:border-blue-900/50 flex flex-col md:flex-row md:items-center justify-between gap-6">

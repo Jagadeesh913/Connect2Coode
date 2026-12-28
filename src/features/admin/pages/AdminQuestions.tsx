@@ -315,12 +315,19 @@ export const AdminQuestions: React.FC = () => {
     try {
       const questionId = formData.id ? Number(formData.id) : undefined;
       const isCreate = !questionId;
-      const matchedQpf = qpfs.find(
-        (q) =>
-          (formData.qpfRefCode && q.refCode.toUpperCase() === formData.qpfRefCode.toUpperCase()) ||
-          (formData.qpfRefName && q.refName.toLowerCase() === formData.qpfRefName.toLowerCase())
-      );
-      const platformName = formData.qpfRefName || matchedQpf?.refName || '';
+      const normalizedTopicCode = formData.topicRefCode?.trim() || '';
+      const hasTopic = Boolean(normalizedTopicCode);
+      const topicName = hasTopic ? (formData.topicRefName?.trim() || '') : '';
+      const normalizedQpfCode = formData.qpfRefCode?.trim() || '';
+      const hasPlatform = Boolean(normalizedQpfCode);
+      const matchedQpf = hasPlatform
+        ? qpfs.find(
+            (q) =>
+              q.refCode.toUpperCase() === normalizedQpfCode.toUpperCase() ||
+              (formData.qpfRefName && q.refName.toLowerCase() === formData.qpfRefName.toLowerCase())
+          )
+        : undefined;
+      const platformName = hasPlatform ? (formData.qpfRefName?.trim() || matchedQpf?.refName || '') : '';
 
       // Resolve company entities with IDs from companies list
       const resolvedCompanies: { id?: number; name: string }[] = [];
@@ -426,12 +433,12 @@ export const AdminQuestions: React.FC = () => {
         difficultyRefGroupCode: formData.difficultyRefGroupCode || 'DIFF',
         difficultyRefCode: formData.difficultyRefCode,
         difficultyRefName: formData.difficultyRefName,
-        topicRefGroupCode: formData.topicRefGroupCode || 'TOPIC',
-        topicRefCode: formData.topicRefCode,
-        topicRefName: formData.topicRefName,
-        qpfRefGroupCode: formData.qpfRefGroupCode || 'QPF',
-        qpfRefCode: formData.qpfRefCode,
-        qpfRefName: platformName,
+        topicRefGroupCode: hasTopic ? (formData.topicRefGroupCode || 'TOPIC') : null,
+        topicRefCode: hasTopic ? normalizedTopicCode : null,
+        topicRefName: hasTopic ? (topicName || null) : null,
+        qpfRefGroupCode: hasPlatform ? (formData.qpfRefGroupCode || matchedQpf?.refGroupCode || 'QPF') : null,
+        qpfRefCode: hasPlatform ? normalizedQpfCode : null,
+        qpfRefName: hasPlatform ? (platformName || null) : null,
         leetCodeUrl: formData.leetCodeUrl ? formData.leetCodeUrl.trim() : '',
         gfgUrl: formData.gfgUrl ? formData.gfgUrl.trim() : '',
         hackerRankUrl: formData.hackerRankUrl ? formData.hackerRankUrl.trim() : '',
